@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import type { QueueEntry } from '@/lib/queue';
   import { exerciseBySlug } from '@/data/session';
   import { link } from '@/lib/link';
@@ -63,6 +64,21 @@
     pressPointerId = event.pointerId;
     const targetForCapture = pressTarget;
     const pointerIdForCapture = pressPointerId;
+
+    // Mouse: drag starts immediately (desktop convention).
+    // Touch/pen: 350ms long-press, since the row is also a tap target.
+    if (event.pointerType === 'mouse') {
+      draggingSlug = slug;
+      dragOffsetY = 0;
+      try {
+        targetForCapture.setPointerCapture(pointerIdForCapture);
+      } catch {
+        // capture can fail if pointer already gone; ignore.
+      }
+      document.body.style.overflow = 'hidden';
+      return;
+    }
+
     pressTimer = setTimeout(() => {
       pressTimer = null;
       if (targetForCapture && pointerIdForCapture !== null) {
@@ -79,7 +95,7 @@
     }, LONG_PRESS_MS);
   }
 
-  function handlePointerMove(event: PointerEvent) {
+  async function handlePointerMove(event: PointerEvent) {
     if (mode !== 'editable') return;
 
     if (draggingSlug === null) {
@@ -96,33 +112,42 @@
 
     if (event.cancelable) event.preventDefault();
 
+    const cursorY = event.clientY;
     const draggedIndex = queue.findIndex((q) => q.slug === draggingSlug);
     if (draggedIndex < 0) return;
     const draggedBlock = queue[draggedIndex]!.block;
 
-    let targetIndex = draggedIndex;
+    // Target = block-start + (count of siblings whose midpoint is above cursor).
+    // This gives the correct insertion index regardless of where the dragged
+    // row currently sits — including its own natural slot, where simpler
+    // "first row whose mid > cursor" rules misfire and push it the wrong way.
+    let blockStartIndex = -1;
+    let siblingsAboveCursor = 0;
     for (let i = 0; i < queue.length; i++) {
       if (queue[i]!.block !== draggedBlock) continue;
+      if (blockStartIndex === -1) blockStartIndex = i;
+      if (queue[i]!.slug === draggingSlug) continue;
       const el = rowEls.get(queue[i]!.slug);
       if (!el) continue;
       const rect = el.getBoundingClientRect();
       const midpoint = rect.top + rect.height / 2;
-      if (event.clientY < midpoint) {
-        targetIndex = i;
-        break;
-      }
-      targetIndex = i;
+      if (midpoint < cursorY) siblingsAboveCursor++;
     }
+    const targetIndex = blockStartIndex + siblingsAboveCursor;
 
     if (targetIndex !== draggedIndex) {
       onReorder?.(draggedIndex, targetIndex);
+      await tick();
+      if (draggingSlug === null) return;
     }
 
+    // Compute absolute offset: subtract current dragOffsetY out of the rect to
+    // get the row's natural center, then re-anchor it to the cursor.
     const draggedEl = rowEls.get(draggingSlug);
     if (draggedEl) {
       const rect = draggedEl.getBoundingClientRect();
-      const centerY = rect.top + rect.height / 2;
-      dragOffsetY = event.clientY - centerY;
+      const naturalCenter = rect.top + rect.height / 2 - dragOffsetY;
+      dragOffsetY = cursorY - naturalCenter;
     }
   }
 
@@ -268,6 +293,7 @@
     touch-action: pan-y;
     user-select: none;
     -webkit-user-select: none;
+    cursor: grab;
   }
   .editable-row:active .row-name {
     font-weight: 800;
@@ -284,6 +310,10 @@
     position: relative;
     z-index: 10;
     transition: none;
+    cursor: grabbing;
+  }
+  .editable-row .remove-btn {
+    cursor: pointer;
   }
   .has-drag .row:not(.dragging) {
     transition: transform 220ms ease;
