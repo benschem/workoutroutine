@@ -160,28 +160,28 @@
         onpointerdown={(e) => handlePointerDown(e, entry.slug)}
       >
         <span class="drag-handle" aria-hidden="true">
-          <svg viewBox="0 0 14 14" width="14" height="14"
-            ><circle cx="3" cy="3" r="1.3" fill="currentColor" /><circle
-              cx="11"
-              cy="3"
-              r="1.3"
+          <svg viewBox="0 0 20 20" width="20" height="20"
+            ><circle cx="5" cy="4" r="1.8" fill="currentColor" /><circle
+              cx="15"
+              cy="4"
+              r="1.8"
               fill="currentColor"
-            /><circle cx="3" cy="7" r="1.3" fill="currentColor" /><circle
-              cx="11"
-              cy="7"
-              r="1.3"
+            /><circle cx="5" cy="10" r="1.8" fill="currentColor" /><circle
+              cx="15"
+              cy="10"
+              r="1.8"
               fill="currentColor"
-            /><circle cx="3" cy="11" r="1.3" fill="currentColor" /><circle
-              cx="11"
-              cy="11"
-              r="1.3"
+            /><circle cx="5" cy="16" r="1.8" fill="currentColor" /><circle
+              cx="15"
+              cy="16"
+              r="1.8"
               fill="currentColor"
             /></svg
           >
         </span>
         <div class="row-text">
           <span class="row-name">{exercise?.name ?? entry.slug}</span>
-          <span class="pattern-badge">{exercise?.pattern}</span>
+          <span class="row-pattern">{exercise?.pattern}</span>
         </div>
         <button
           class="remove-btn"
@@ -208,9 +208,20 @@
       >
         <div class="row-text">
           <span class="row-name">{exercise?.name ?? entry.slug}</span>
-          <span class="pattern-badge">{exercise?.pattern}</span>
+          <span class="row-pattern">{exercise?.pattern}</span>
         </div>
-        <span class="row-chevron" aria-hidden="true">›</span>
+        <span class="row-chevron" aria-hidden="true">
+          <svg viewBox="0 0 16 16" width="18" height="18">
+            <path
+              d="M6 3l5 5-5 5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </span>
       </a>
     {/if}
   {/each}
@@ -240,20 +251,17 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    padding: var(--space-2);
+    padding: var(--space-2) 2px;
     min-height: var(--tap-min);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    margin-bottom: var(--space-1);
-    transition: background 120ms ease, border-color 120ms ease;
+    border-bottom: 1px solid var(--border);
+    transition: border-color 120ms ease;
   }
   .row:last-child {
-    margin-bottom: 0;
+    border-bottom: none;
   }
 
-  .readonly-row:active {
-    background: var(--surface-2);
+  .readonly-row:active .row-name {
+    font-weight: 800;
   }
 
   .editable-row {
@@ -261,11 +269,17 @@
     user-select: none;
     -webkit-user-select: none;
   }
+  .editable-row:active .row-name {
+    font-weight: 800;
+  }
   .editable-row.dragging {
     background: var(--surface-2);
-    border-color: var(--accent);
+    border-bottom-color: transparent;
+    border-radius: var(--radius-md);
     box-shadow: 0 16px 32px rgba(0, 0, 0, 0.5),
       0 0 0 1px var(--accent) inset;
+    padding-left: var(--space-2);
+    padding-right: var(--space-2);
     touch-action: none;
     position: relative;
     z-index: 10;
@@ -276,19 +290,21 @@
   }
 
   .drag-handle {
-    color: var(--dim);
+    color: var(--muted);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 18px;
+    width: 28px;
+    height: 44px;
     flex: 0 0 auto;
+    margin-left: -4px;
   }
 
   .row-text {
     flex: 1;
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
+    gap: 2px;
     min-width: 0;
   }
   .row-name {
@@ -301,13 +317,21 @@
     white-space: nowrap;
   }
 
-  .row-chevron {
+  .row-pattern {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
     color: var(--dim);
-    font-size: 1.5rem;
-    font-weight: 300;
-    line-height: 1;
+  }
+
+  .row-chevron {
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     flex: 0 0 auto;
-    padding-right: 4px;
+    padding-right: 2px;
   }
 
   .remove-btn {

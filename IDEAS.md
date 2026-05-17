@@ -15,17 +15,6 @@ Each session below is atomic — pick one up, ship it, stop. Sessions are ordere
 
 ---
 
-## Session 3 — Index & Tweak chrome
-
-The shared `ExerciseList` drives both — tighten once, both screens get it.
-
-- Drop "TODAY" label on the index or replace with a real divider — currently sits redundant directly above "STRENGTH"
-- Borderless exercise rows — replace surface+border+radius per row with hairline dividers; press state adds weight
-- Pattern badge becomes inline dim mono text instead of a bordered chip — stops competing with row name and chevron
-- Chevron `›` beefed up or replaced — currently the only "tappable" cue, and barely visible
-- Word echo on home — date label "TODAY · MAY 17" and post-session headline "TODAY." use the same word; pick a different one for one
-- Bigger drag handle on Tweak rows / left-edge swipe-to-remove
-
 ## Session 4 — Tweak feature additions
 
 Builds out the Tweak screen with the new pattern-coverage system; Session 5 then reuses the same utility on Home and Done.
