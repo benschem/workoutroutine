@@ -32,7 +32,6 @@ export type Exercise = {
   tips: string[];
   thingsToAvoid: string[];
   alternates: Alternate[];
-  photo?: string;
   gif?: string;
 };
 
@@ -75,7 +74,6 @@ const gobletSquat: Exercise = {
     { name: 'Bulgarian split squat', note: 'Rear foot on a bench. Single-leg, so it ruthlessly exposes side imbalances.' },
     { name: 'Heels-elevated dumbbell squat', note: 'Small wedge or plates under the heels. Useful if ankle dorsiflexion is the limiter on depth.' },
   ],
-  photo: '/photos/goblet-squat.jpg',
   gif: '/gifs/goblet-squat.gif',
 };
 
@@ -102,7 +100,6 @@ const bulgarianSplitSquat: Exercise = {
     { name: 'Front foot elevation', note: 'Place the front foot on a small box to increase bottom range and bias the glutes further.' },
     { name: 'Loaded carry', note: 'Hold a backpack against the chest once 2x10 unloaded feels easy. Scales for years.' },
   ],
-  photo: '/photos/bulgarian-split-squat.jpg',
   gif: '/gifs/bulgarian-split-squat.gif',
 };
 
@@ -129,7 +126,6 @@ const romanianDeadlift: Exercise = {
     { name: 'Kettlebell swing', note: 'Explosive hinge. More conditioning, less time under tension, builds posterior chain snap.' },
     { name: 'Barbell Romanian deadlift', note: 'When dumbbells stop being heavy enough to leave reps in reserve at 2x10.' },
   ],
-  photo: '/photos/romanian-deadlift.jpg',
   gif: '/gifs/romanian-deadlift.gif',
 };
 
@@ -156,7 +152,6 @@ const singleLegRomanianDeadlift: Exercise = {
     { name: 'Loaded SL-RDL', note: 'Hold a backpack on the non-standing-leg side to add asymmetric load.' },
     { name: 'Deficit version', note: 'Stand on a low box, reaching toward the floor with the free hand to extend hinge depth.' },
   ],
-  photo: '/photos/single-leg-romanian-deadlift.jpg',
   gif: '/gifs/single-leg-romanian-deadlift.gif',
 };
 
@@ -183,7 +178,6 @@ const dumbbellBenchPress: Exercise = {
     { name: 'Incline dumbbell press', note: 'Same pattern tilted up. Biases the upper chest and front delts.' },
     { name: 'Barbell bench press', note: 'Heavier loading ceiling. Use with a spotter or safety pins.' },
   ],
-  photo: '/photos/dumbbell-bench-press.jpg',
   gif: '/gifs/dumbbell-bench-press.gif',
 };
 
@@ -210,7 +204,6 @@ const pushUp: Exercise = {
     { name: 'Decline push-up', note: 'Feet on a chair or bench. Harder, biases the upper chest.' },
     { name: 'Archer push-up', note: 'Lower toward one hand at a time. Long path toward one-arm push-ups.' },
   ],
-  photo: '/photos/push-up.jpg',
   gif: '/gifs/push-up.gif',
 };
 
@@ -237,7 +230,6 @@ const pullUp: Exercise = {
     { name: 'Inverted row', note: 'Horizontal scaled pull under a bar. Good middle step if vertical pulls are still too hard even with assistance.' },
     { name: 'Single-arm dumbbell row', note: 'Unilateral horizontal pull. Easy to load progressively and isolates one side at a time.' },
   ],
-  photo: '/photos/pull-up.jpg',
   gif: '/gifs/pull-up.gif',
 };
 
@@ -264,7 +256,6 @@ const invertedRow: Exercise = {
     { name: 'Tempo row', note: 'Three seconds down, one second hold at the top. Time under tension scales without load.' },
     { name: 'Archer / one-arm row', note: 'When 2x10 feels easy, work toward one-arm rows holding the table edge.' },
   ],
-  photo: '/photos/inverted-row.jpg',
   gif: '/gifs/inverted-row.gif',
 };
 
@@ -291,7 +282,6 @@ const dumbbellShoulderPress: Exercise = {
     { name: 'Landmine press', note: 'Angled rather than straight overhead. Kinder on the shoulders if they get grumpy.' },
     { name: 'Pike push-up', note: 'Bodyweight vertical push. Scales toward eventual handstand push-ups.' },
   ],
-  photo: '/photos/dumbbell-shoulder-press.jpg',
   gif: '/gifs/dumbbell-shoulder-press.gif',
 };
 
@@ -318,7 +308,6 @@ const pikePushUp: Exercise = {
     { name: 'Wall-supported handstand push-up', note: 'Once feet-elevated feels easy. Chest-to-wall handstand, lower head to floor, press up.' },
     { name: 'Negative HSPU', note: 'Three-second lowers from a wall handstand. Path toward full handstand push-ups.' },
   ],
-  photo: '/photos/pike-push-up.jpg',
   gif: '/gifs/pike-push-up.gif',
 };
 
@@ -346,7 +335,6 @@ const deepSquatHold: Exercise = {
     { name: 'Frog stretch', note: 'Quadruped deep hip flexion. Gentler entry point if the bottom of a squat feels too aggressive.' },
     { name: 'Goblet squat hold', note: 'Same bottom position, loaded. Builds capacity to actually rest there.' },
   ],
-  photo: '/photos/deep-squat-hold.jpg',
   gif: '/gifs/deep-squat-hold.gif',
 };
 
@@ -373,7 +361,6 @@ const cossackSquat: Exercise = {
     { name: 'Single-leg deadlift hold', note: 'Different single-leg challenge: balance plus hinge instead of squat.' },
     { name: 'Assisted pistol squat', note: 'Full single-leg squat using a strap or pole for support. Long-term goal version.' },
   ],
-  photo: '/photos/cossack-squat.jpg',
   gif: '/gifs/cossack-squat.gif',
 };
 
@@ -400,7 +387,6 @@ const pancakeStretch: Exercise = {
     { name: 'Seated straddle (one side at a time)', note: 'Focuses on one leg, easier to relax into than the centered pancake.' },
     { name: 'Jefferson curl', note: 'Loaded segmental flexion. Useful once the pancake hold feels easy and you want progressive stretch.' },
   ],
-  photo: '/photos/pancake-stretch.jpg',
   gif: '/gifs/pancake-stretch.gif',
 };
 
@@ -427,7 +413,6 @@ const deadHang: Exercise = {
     { name: 'One-foot-on-floor hang', note: 'Scaled version if grip cannot last 30 seconds yet. Use just enough foot pressure to last the time.' },
     { name: 'Overhead barbell hold', note: 'Loaded overhead opening if no bar is available. Light barbell pressed and held in lockout.' },
   ],
-  photo: '/photos/dead-hang.jpg',
   gif: '/gifs/dead-hang.gif',
 };
 
@@ -454,7 +439,6 @@ const supineFloorReach: Exercise = {
     { name: 'Prone Y-hold', note: 'Face down, arms in a Y, lift and hold. Active end-range, hits posterior shoulder.' },
     { name: 'Hang from any overhead bar', note: 'A doorway pull-up bar restores the grip-training benefit this move lacks.' },
   ],
-  photo: '/photos/supine-floor-reach.jpg',
   gif: '/gifs/supine-floor-reach.gif',
 };
 
@@ -481,7 +465,6 @@ const wallHandstand: Exercise = {
     { name: 'Pike hold against wall', note: 'Feet on the wall, body in an L. Easier prerequisite, less inversion.' },
     { name: 'Back-to-wall handstand', note: 'Easier entry than chest-to-wall. Work toward chest-to-wall over weeks.' },
   ],
-  photo: '/photos/wall-handstand.jpg',
   gif: '/gifs/wall-handstand.gif',
 };
 

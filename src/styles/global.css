@@ -471,9 +471,6 @@ svg {
   );
   pointer-events: none;
 }
-.placeholder--photo {
-  aspect-ratio: 16 / 9;
-}
 .placeholder--gif {
   aspect-ratio: 1 / 1;
 }

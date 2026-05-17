@@ -9,7 +9,6 @@
 
   let { exercise, onDismiss }: Props = $props();
 
-  const photoHref = exercise.photo ? link(exercise.photo) : null;
   const isStubDescription = exercise.description.startsWith('TODO:');
 
   function handleBackdropClick(event: MouseEvent) {
@@ -37,17 +36,6 @@
       </p>
       <h2 class="h2">{exercise.name}</h2>
     </header>
-
-    {#if photoHref}
-      <div class="asset" style="aspect-ratio: 16/9">
-        <img src={photoHref} alt="{exercise.name} photo" />
-      </div>
-    {:else}
-      <div class="placeholder placeholder--photo">
-        <span class="placeholder-label">{exercise.pattern}</span>
-        <span class="placeholder-note">photo</span>
-      </div>
-    {/if}
 
     <p class:list={['peek-prose', isStubDescription && 'todo']}>
       {exercise.description}
