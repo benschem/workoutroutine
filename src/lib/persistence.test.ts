@@ -51,8 +51,21 @@ describe('persistence', () => {
       { action: { type: 'blocked' }, atMs: SESSION_START_MS + 40_000 },
     ];
 
+    // Mirror replay's tickToTime catch-up: auto-advance up to each event before
+    // applying it. Otherwise direct-reduce would carry stale getReady state past
+    // the moment it would have naturally ended.
+    function applyTicks(state: State, atMs: number): State {
+      for (let i = 0; i < 1000; i++) {
+        const next = reduce(state, { type: 'tick' }, atMs);
+        if (next === state) return state;
+        state = next;
+      }
+      return state;
+    }
+
     let directState: State = initialState(queue, [], SESSION_START_MS);
     for (const event of events) {
+      directState = applyTicks(directState, event.atMs);
       directState = reduce(directState, event.action, event.atMs);
       if (event.action.type !== 'tick') {
         appendEvent(event.action, event.atMs);
@@ -60,7 +73,7 @@ describe('persistence', () => {
     }
 
     const replayAt = SESSION_START_MS + 41_000;
-    const expectedFinal = reduce(directState, { type: 'tick' }, replayAt);
+    const expectedFinal = applyTicks(directState, replayAt);
     const result = loadActive(replayAt);
     expect(result.status).toBe('ok');
     if (result.status !== 'ok') throw new Error('unreachable');

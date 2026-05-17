@@ -178,7 +178,13 @@ export function reduce(state: State, action: Action, nowMs: number): State {
     case 'tick': {
       if (state.pausedAt !== null) return state;
       if (state.phase.kind === 'work' && state.hiddenAt !== null) return state;
-      if (msLeft(state, nowMs) <= 0) return advance(state, nowMs);
+      if (msLeft(state, nowMs) <= 0) {
+        // Anchor the new phase at the natural transition moment, not nowMs.
+        // Replay relies on this — looping ticks at a future nowMs catches up
+        // through every phase that should have elapsed by then.
+        const naturalMoment = state.phaseStartedAt + state.phaseDurationMs;
+        return advance(state, naturalMoment);
+      }
       return state;
     }
 

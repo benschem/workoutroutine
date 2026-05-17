@@ -1,0 +1,175 @@
+<script lang="ts">
+  import type { Exercise } from '@/data/session';
+  import { link } from '@/lib/link';
+
+  type Props = {
+    exercise: Exercise;
+    onDismiss: () => void;
+  };
+
+  let { exercise, onDismiss }: Props = $props();
+
+  const photoHref = exercise.photo ? link(exercise.photo) : null;
+  const isStubDescription = exercise.description.startsWith('TODO:');
+
+  function handleBackdropClick(event: MouseEvent) {
+    if (event.target === event.currentTarget) onDismiss();
+  }
+
+  function handleKey(event: KeyboardEvent) {
+    if (event.key === 'Escape') onDismiss();
+  }
+</script>
+
+<svelte:window onkeydown={handleKey} />
+
+<div
+  class="peek-backdrop"
+  onclick={handleBackdropClick}
+  role="presentation"
+>
+  <div class="peek-sheet" role="dialog" aria-modal="true" aria-label={exercise.name}>
+    <div class="peek-handle" aria-hidden="true"></div>
+
+    <header class="peek-header">
+      <p class="label peek-pattern">
+        Fills <span class="pattern-badge">{exercise.pattern}</span>
+      </p>
+      <h2 class="h2">{exercise.name}</h2>
+    </header>
+
+    {#if photoHref}
+      <div class="asset" style="aspect-ratio: 16/9">
+        <img src={photoHref} alt="{exercise.name} photo" />
+      </div>
+    {:else}
+      <div class="placeholder placeholder--photo">
+        <span class="placeholder-label">{exercise.pattern}</span>
+        <span class="placeholder-note">photo</span>
+      </div>
+    {/if}
+
+    <p class:list={['peek-prose', isStubDescription && 'todo']}>
+      {exercise.description}
+    </p>
+
+    {#if exercise.tips.length > 0}
+      <section class="peek-section">
+        <h3 class="label">Tips</h3>
+        <ul class="bullets">
+          {#each exercise.tips as tip}
+            <li class:list={['bullet', tip.startsWith('TODO:') && 'todo']}>{tip}</li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
+
+    {#if exercise.thingsToAvoid.length > 0}
+      <section class="peek-section">
+        <h3 class="label">Avoid</h3>
+        <ul class="bullets">
+          {#each exercise.thingsToAvoid as item}
+            <li class:list={['bullet', item.startsWith('TODO:') && 'todo']}>{item}</li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
+
+    <button class="btn btn--primary peek-close" type="button" onclick={onDismiss}>
+      Got it
+    </button>
+  </div>
+</div>
+
+<style>
+  .peek-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.72);
+    z-index: 50;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    animation: fade-in 140ms ease;
+  }
+
+  .peek-sheet {
+    width: 100%;
+    max-width: var(--app-max);
+    max-height: 90svh;
+    overflow-y: auto;
+    background: var(--bg);
+    border-top: 1px solid var(--border-strong);
+    border-radius: 24px 24px 0 0;
+    padding: 12px var(--app-pad-x) 24px;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0));
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    animation: slide-up 220ms cubic-bezier(0.2, 0.85, 0.3, 1);
+  }
+
+  .peek-handle {
+    width: 40px;
+    height: 4px;
+    background: var(--border-strong);
+    border-radius: 2px;
+    margin: 4px auto 8px;
+    flex: 0 0 auto;
+  }
+
+  .peek-header {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .peek-pattern {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .peek-prose {
+    line-height: 1.55;
+    color: var(--fg);
+  }
+
+  .peek-section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .bullets {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .bullet {
+    position: relative;
+    padding-left: 22px;
+    line-height: 1.55;
+  }
+  .bullet::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.65em;
+    width: 10px;
+    height: 2px;
+    background: var(--accent);
+  }
+
+  .peek-close {
+    margin-top: 4px;
+  }
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes slide-up {
+    from { transform: translateY(20%); }
+    to { transform: translateY(0); }
+  }
+</style>

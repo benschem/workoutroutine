@@ -111,6 +111,21 @@ export function loadActive(nowMs: number = Date.now()): LoadResult {
   return { status: 'ok', persisted, state: replay(persisted, nowMs) };
 }
 
+// Apply ticks until the reducer stops advancing. Each tick at `nowMs`
+// advances at most one phase (anchored at the natural transition moment),
+// so multiple ticks are needed to catch a long-elapsed session up to now.
+function tickToTime(state: State, nowMs: number): State {
+  // Hard upper bound: 2 ticks per slug × sets × 4 (work + rest + getReady + done)
+  // is more than enough for any plausible session. Guards against an unforeseen
+  // fixpoint failure.
+  for (let i = 0; i < 1000; i++) {
+    const next = reduce(state, { type: 'tick' }, nowMs);
+    if (next === state) return state;
+    state = next;
+  }
+  return state;
+}
+
 export function replay(
   persisted: PersistedSession,
   nowMs: number = Date.now()
@@ -121,9 +136,12 @@ export function replay(
     persisted.sessionStartedAt
   );
   for (const event of persisted.events) {
+    // Catch up the auto-advance progression to this event's timestamp before
+    // applying it, so the event sees the same state the live system did.
+    state = tickToTime(state, event.at);
     state = reduce(state, event.action as Action, event.at);
   }
-  state = reduce(state, { type: 'tick' }, nowMs);
+  state = tickToTime(state, nowMs);
   return state;
 }
 
