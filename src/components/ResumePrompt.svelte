@@ -63,13 +63,13 @@
   .resume {
     display: flex;
     flex-direction: column;
-    gap: 22px;
+    gap: var(--space-3);
   }
 
   .resume-header {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--space-2);
   }
   .resume-sub {
     line-height: 1.5;
@@ -79,18 +79,17 @@
   .resume-card {
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
-    padding: 18px 18px 20px;
+    padding: var(--space-3);
     background: var(--surface);
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--space-1);
   }
   .resume-phase {
-    font-family: var(--font-mono);
     font-size: 1.1rem;
     letter-spacing: 0.18em;
     text-transform: uppercase;
-    font-weight: 700;
+    font-weight: 800;
   }
   .resume-exercise {
     font-size: 1.5rem;
@@ -102,12 +101,12 @@
   .resume-time {
     font-family: var(--font-mono);
     font-size: 0.9rem;
-    margin-top: 6px;
+    margin-top: var(--space-1);
   }
 
   .resume-actions {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: var(--space-2);
   }
 </style>

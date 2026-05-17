@@ -100,12 +100,12 @@
     overflow-y: auto;
     background: var(--bg);
     border-top: 1px solid var(--border-strong);
-    border-radius: 24px 24px 0 0;
-    padding: 12px var(--app-pad-x) 24px;
-    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0));
+    border-radius: var(--radius-shell) var(--radius-shell) 0 0;
+    padding: var(--space-2) var(--app-pad-x) var(--space-4);
+    padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0));
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: var(--space-3);
     animation: slide-up 220ms cubic-bezier(0.2, 0.85, 0.3, 1);
   }
 
@@ -114,19 +114,19 @@
     height: 4px;
     background: var(--border-strong);
     border-radius: 2px;
-    margin: 4px auto 8px;
+    margin: 4px auto var(--space-1);
     flex: 0 0 auto;
   }
 
   .peek-header {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--space-1);
   }
   .peek-pattern {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-1);
   }
 
   .peek-prose {
@@ -137,17 +137,17 @@
   .peek-section {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--space-2);
   }
 
   .bullets {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--space-2);
   }
   .bullet {
     position: relative;
-    padding-left: 22px;
+    padding-left: var(--space-3);
     line-height: 1.55;
   }
   .bullet::before {

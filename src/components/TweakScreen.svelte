@@ -91,18 +91,18 @@
   .tweak {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: var(--space-3);
   }
   .tweak-controls {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    margin-top: 6px;
+    gap: var(--space-2);
+    margin-top: var(--space-1);
   }
   .tweak-controls .btn {
     min-height: 56px;
     font-size: 1rem;
-    padding: 14px 20px;
+    padding: var(--space-2) var(--space-3);
   }
   .tweak-hint {
     text-align: center;
@@ -111,6 +111,6 @@
     letter-spacing: 0.18em;
   }
   .tweak-go {
-    margin-top: 6px;
+    margin-top: var(--space-1);
   }
 </style>

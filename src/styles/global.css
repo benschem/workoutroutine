@@ -29,8 +29,10 @@
   --muted: #8c8c97;
   --dim: #56565f;
 
-  /* Phase accents — encode state at a glance */
-  --accent: #ff5a3c;
+  /* Brand / CTA — decoupled from phase. */
+  --accent: #fafafa;
+
+  /* Phase accents — encode session state at a glance */
   --accent-work: #ff5a3c;
   --accent-rest: #5cc8ff;
   --accent-warn: #ffb83c;
@@ -42,17 +44,32 @@
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas,
     monospace;
 
-  /* Geometry */
-  --radius-sm: 8px;
+  /* Spacing scale */
+  --space-1: 6px;
+  --space-2: 12px;
+  --space-3: 20px;
+  --space-4: 28px;
+
+  /* Radii — chip (badges) / md (rows, buttons, surfaces) / shell (sheets) / pill (round affordances) */
+  --radius-chip: 4px;
   --radius-md: 14px;
-  --radius-lg: 20px;
+  --radius-shell: 24px;
+  --radius-pill: 999px;
   --tap-min: 64px;
 
   /* Layout */
   --app-max: 640px;
-  --app-pad-x: 20px;
-  --app-pad-top: 28px;
-  --app-pad-bottom: 28px;
+  --app-pad-x: var(--space-3);
+  --app-pad-top: var(--space-4);
+  --app-pad-bottom: var(--space-4);
+}
+
+@media (max-width: 380px) {
+  :root {
+    --app-pad-x: var(--space-2);
+    --app-pad-top: var(--space-3);
+    --app-pad-bottom: var(--space-3);
+  }
 }
 
 * {
@@ -130,7 +147,7 @@ svg {
   padding: var(--app-pad-top) var(--app-pad-x) var(--app-pad-bottom);
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--space-3);
   max-width: var(--app-max);
   margin: 0 auto;
   width: 100%;
@@ -185,11 +202,6 @@ svg {
   font-weight: 700;
 }
 
-.label--mono {
-  font-family: var(--font-mono);
-  font-weight: 600;
-}
-
 .pattern-badge {
   display: inline-block;
   font-family: var(--font-mono);
@@ -199,7 +211,7 @@ svg {
   color: var(--muted);
   padding: 4px 8px;
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: var(--radius-chip);
   white-space: nowrap;
 }
 
@@ -209,11 +221,11 @@ svg {
   text-transform: uppercase;
   color: var(--muted);
   font-weight: 700;
-  margin: 22px 0 10px;
+  margin: var(--space-3) 0 var(--space-2);
   padding-left: 4px;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-2);
 }
 .block-label::after {
   content: "";
@@ -225,23 +237,23 @@ svg {
 .divider {
   height: 1px;
   background: var(--border);
-  margin: 8px 0;
+  margin: var(--space-1) 0;
 }
 
 .stack {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-2);
 }
 
 .stack--tight {
-  gap: 6px;
+  gap: var(--space-1);
 }
 
 .row-inline {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
@@ -274,9 +286,9 @@ svg {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-1);
   min-height: var(--tap-min);
-  padding: 18px 24px;
+  padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
   font-size: 1.125rem;
   font-weight: 700;
@@ -286,7 +298,7 @@ svg {
   border: 1px solid var(--border);
   width: 100%;
   transition: background 120ms ease, transform 80ms ease,
-    border-color 120ms ease;
+    border-color 120ms ease, filter 120ms ease;
   text-align: center;
 }
 .btn:active {
@@ -306,7 +318,7 @@ svg {
   letter-spacing: -0.02em;
 }
 .btn--primary:active {
-  background: #ff7257;
+  filter: brightness(0.92);
 }
 
 .btn--ghost {
@@ -335,14 +347,14 @@ svg {
 .btn-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .linkish {
   color: var(--muted);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1);
   min-height: 44px;
   font-size: 0.95rem;
   font-weight: 600;
@@ -356,8 +368,8 @@ svg {
 .ios-hint {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -382,7 +394,7 @@ svg {
   color: var(--muted);
   font-size: 1.4rem;
   line-height: 1;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--border);
   flex: 0 0 auto;
 }
@@ -415,9 +427,9 @@ svg {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-1);
   color: var(--muted);
-  padding: 24px;
+  padding: var(--space-4);
   position: relative;
   overflow: hidden;
 }

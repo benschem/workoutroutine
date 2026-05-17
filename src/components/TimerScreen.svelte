@@ -583,7 +583,7 @@
     min-height: calc(100dvh - var(--app-pad-top) - var(--app-pad-bottom));
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: var(--space-3);
   }
   .timer.phase-work {
     --phase: var(--accent-work);
@@ -607,8 +607,8 @@
     color: var(--muted);
     border: 1px solid var(--border);
     background: transparent;
-    padding: 10px 16px;
-    border-radius: 999px;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-pill);
     font-size: 0.8rem;
     font-weight: 700;
     letter-spacing: 0.16em;
@@ -631,21 +631,20 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 14px;
+    gap: var(--space-2);
     text-align: center;
-    padding: 8px 0;
+    padding: var(--space-1) 0;
   }
 
   .phase-chip {
-    font-family: var(--font-mono);
     font-size: 0.78rem;
     letter-spacing: 0.32em;
     text-transform: uppercase;
     font-weight: 800;
     color: var(--phase);
-    padding: 6px 14px;
+    padding: var(--space-1) var(--space-2);
     border: 1.5px solid var(--phase);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     line-height: 1;
   }
 
@@ -653,10 +652,10 @@
     background: transparent;
     border: none;
     color: inherit;
-    padding: 6px 8px;
+    padding: var(--space-1);
     display: inline-flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--space-2);
     max-width: 100%;
     min-height: 44px;
   }
@@ -681,14 +680,14 @@
   }
 
   .meta {
-    font-family: var(--font-mono);
     font-size: 0.85rem;
     color: var(--muted);
     letter-spacing: 0.08em;
     text-transform: uppercase;
+    font-weight: 700;
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-1);
   }
   .meta-sep {
     color: var(--dim);
@@ -713,22 +712,22 @@
   }
 
   .pattern-line {
-    font-family: var(--font-mono);
     font-size: 0.72rem;
     letter-spacing: 0.18em;
     text-transform: uppercase;
+    font-weight: 700;
     margin-top: 2px;
   }
 
   .timer-controls {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: var(--space-2);
     padding-bottom: env(safe-area-inset-bottom, 0);
   }
   .ctrl-row {
     display: grid;
-    gap: 12px;
+    gap: var(--space-2);
   }
   .ctrl-row--nudge {
     grid-template-columns: 1fr 1fr;

@@ -110,22 +110,22 @@ const gifHref = exercise.gif ? link(exercise.gif) : null;
 
 <style>
   .show {
-    gap: 18px;
+    gap: var(--space-3);
   }
   .show-header {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: var(--space-1);
   }
   .show-pattern-label {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-1);
   }
   .show-spec {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--space-1);
   }
   .show-spec-line {
     line-height: 1.05;
@@ -139,13 +139,13 @@ const gifHref = exercise.gif ? link(exercise.gif) : null;
   .show-assets {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: var(--space-2);
     margin-top: 4px;
   }
   .show-section {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--space-2);
   }
   .show-prose {
     line-height: 1.55;
@@ -154,11 +154,11 @@ const gifHref = exercise.gif ? link(exercise.gif) : null;
   .bullets {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--space-2);
   }
   .bullet {
     position: relative;
-    padding-left: 22px;
+    padding-left: var(--space-3);
     line-height: 1.55;
   }
   .bullet::before {
@@ -171,6 +171,6 @@ const gifHref = exercise.gif ? link(exercise.gif) : null;
     background: var(--accent);
   }
   .show-back-btn {
-    margin-top: 12px;
+    margin-top: var(--space-2);
   }
 </style>

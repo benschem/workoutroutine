@@ -64,12 +64,12 @@
   .done-body {
     display: flex;
     flex-direction: column;
-    gap: 28px;
+    gap: var(--space-4);
   }
   .stat {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--space-1);
   }
   .stat-value {
     line-height: 1;
@@ -87,6 +87,6 @@
   .stat-row {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 16px;
+    gap: var(--space-3);
   }
 </style>
