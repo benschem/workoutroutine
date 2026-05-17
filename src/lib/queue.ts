@@ -68,6 +68,29 @@ export function reorderWithinBlock(
   return reordered;
 }
 
+// Restore a previously-removed slug to the end of its block, preserving the
+// strength-before-mobility invariant when its block is currently empty.
+export function insertAtEndOfBlock(
+  queue: QueueEntry[],
+  slug: string,
+  block: Block
+): QueueEntry[] {
+  if (queue.some((entry) => entry.slug === slug)) return queue.slice();
+  const entry: QueueEntry = { slug, block };
+  let lastBlockIndex = -1;
+  for (let index = 0; index < queue.length; index++) {
+    if (queue[index]!.block === block) lastBlockIndex = index;
+  }
+  if (lastBlockIndex === -1) {
+    return block === 'strength' ? [entry, ...queue] : [...queue, entry];
+  }
+  return [
+    ...queue.slice(0, lastBlockIndex + 1),
+    entry,
+    ...queue.slice(lastBlockIndex + 1),
+  ];
+}
+
 export function moveAfterNext(queue: QueueEntry[], index: number): QueueEntry[] {
   if (index < 0 || index >= queue.length - 1) return queue.slice();
   const reordered = queue.slice();

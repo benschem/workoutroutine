@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { exercisesFor } from '@/data/session';
 import {
   buildInitialQueue,
+  insertAtEndOfBlock,
   moveAfterNext,
   remove,
   reorderWithinBlock,
@@ -85,6 +86,34 @@ describe('queue', () => {
     expect(reordered[0]!.slug).toBe(queue[1]!.slug);
     expect(reordered[1]!.slug).toBe(queue[0]!.slug);
     expect(reordered[2]!.slug).toBe(queue[2]!.slug);
+  });
+
+  it('insertAtEndOfBlock returns a slug to the tail of its own block', () => {
+    const queue = buildInitialQueue('gym');
+    const trimmed = remove(queue, 'goblet-squat');
+    const restored = insertAtEndOfBlock(trimmed, 'goblet-squat', 'strength');
+    // It should appear at the tail of the strength block — index 4 — and the
+    // mobility block should still start at index 5.
+    expect(restored[STRENGTH_COUNT - 1]!.slug).toBe('goblet-squat');
+    expect(restored[STRENGTH_COUNT]!.block).toBe('mobility');
+  });
+
+  it('insertAtEndOfBlock is a no-op when the slug is already present', () => {
+    const queue = buildInitialQueue('gym');
+    const unchanged = insertAtEndOfBlock(queue, 'goblet-squat', 'strength');
+    expect(unchanged).toEqual(queue);
+  });
+
+  it('insertAtEndOfBlock restores order when the block is currently empty', () => {
+    const queue = buildInitialQueue('gym');
+    let stripped = queue;
+    for (const entry of queue.filter((entry) => entry.block === 'strength')) {
+      stripped = remove(stripped, entry.slug);
+    }
+    const restored = insertAtEndOfBlock(stripped, 'goblet-squat', 'strength');
+    expect(restored[0]!.slug).toBe('goblet-squat');
+    expect(restored[0]!.block).toBe('strength');
+    expect(restored[1]!.block).toBe('mobility');
   });
 
   it('moveAfterNext is a no-op on the last index', () => {

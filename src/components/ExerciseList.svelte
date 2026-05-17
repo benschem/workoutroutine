@@ -1,7 +1,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import type { QueueEntry } from '@/lib/queue';
-  import { exerciseBySlug } from '@/data/session';
+  import { exerciseBySlug, type Block } from '@/data/session';
   import { link } from '@/lib/link';
 
   type Props = {
@@ -9,9 +9,16 @@
     mode?: 'readonly' | 'editable';
     onReorder?: (fromIndex: number, toIndex: number) => void;
     onRemove?: (slug: string) => void;
+    onShuffleBlock?: (block: Block) => void;
   };
 
-  let { queue, mode = 'readonly', onReorder, onRemove }: Props = $props();
+  let {
+    queue,
+    mode = 'readonly',
+    onReorder,
+    onRemove,
+    onShuffleBlock,
+  }: Props = $props();
 
   const LONG_PRESS_MS = 350;
   const MOVE_CANCEL_PX = 10;
@@ -171,7 +178,36 @@
     {@const exercise = exerciseBySlug[entry.slug]}
     {@const isBlockBoundary = i === 0 || queue[i - 1]!.block !== entry.block}
     {#if isBlockBoundary}
-      <h2 class="label-section block-heading">{entry.block}</h2>
+      <div class="block-heading">
+        <h2 class="block-title">{entry.block}</h2>
+        <span class="block-rule" aria-hidden="true"></span>
+        {#if mode === 'editable' && onShuffleBlock}
+          <button
+            class="block-shuffle"
+            type="button"
+            aria-label={`Shuffle ${entry.block} block`}
+            onclick={() => onShuffleBlock?.(entry.block)}
+          >
+            <svg
+              viewBox="0 0 20 20"
+              width="18"
+              height="18"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M3 5h3.2l8.6 10H18" />
+              <path d="M3 15h3.2l2.4-2.8" />
+              <path d="M11.4 7.8L14.8 5H18" />
+              <path d="M15.5 2.5L18 5l-2.5 2.5" />
+              <path d="M15.5 12.5L18 15l-2.5 2.5" />
+            </svg>
+          </button>
+        {/if}
+      </div>
     {/if}
 
     {#if mode === 'editable'}
@@ -263,13 +299,49 @@
     width: 100%;
   }
 
-  /* Block heading spacing — typography lives on .label-section in global.css;
-     this only sets the inter-block rhythm specific to the exercise list. */
+  /* Block heading: title + hairline + optional per-block shuffle button.
+     Replaces the global .label-section ::after-hairline pattern so we can
+     hang an action at the end of the row. Typography matches .label-section. */
   .block-heading {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
     margin: var(--space-3) 0 var(--space-2);
   }
   .block-heading:first-child {
     margin-top: 4px;
+  }
+  .block-title {
+    font-size: 0.8rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 800;
+    margin: 0;
+    padding-left: 2px;
+  }
+  .block-rule {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+  .block-shuffle {
+    width: 36px;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: transparent;
+    flex: 0 0 auto;
+    transition: color 120ms ease, border-color 120ms ease, background 120ms ease;
+  }
+  .block-shuffle:active {
+    color: var(--fg);
+    border-color: var(--border-strong);
+    background: var(--surface-2);
   }
 
   .row {

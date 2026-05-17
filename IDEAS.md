@@ -15,16 +15,6 @@ Each session below is atomic — pick one up, ship it, stop. Sessions are ordere
 
 ---
 
-## Session 4 — Tweak feature additions
-
-Builds out the Tweak screen with the new pattern-coverage system; Session 5 then reuses the same utility on Home and Done.
-
-- Add a coverage computation utility (`lib/coverage.ts`) — returns covered / uncovered patterns for a given queue
-- Pattern coverage matrix at top of Tweak — 2×5 grid, dim/strike when uncovered
-- Live duration recalc as exercises are removed — surface the new total alongside the matrix
-- Block-level shuffle button in the header strip — replaces the single Shuffle button below
-- Tweak instruction hint redesigned — drop the small uppercase letter-spaced line; use body case or icon + short phrase
-
 ## Session 5 — Coverage propagation
 
 Reuse the Session 4 utility on the two other surfaces that need coverage signal.
