@@ -7,16 +7,14 @@
     shuffleBlock,
     type QueueEntry,
   } from '@/lib/queue';
-  import { strength, mobility } from '@/data/session';
+  import type { Location } from '@/data/session';
   import { createActive } from '@/lib/persistence';
   import { unlockAudio } from '@/lib/cues';
+  import { getLastLocation, setLastLocation } from '@/lib/storage';
   import { link } from '@/lib/link';
 
-  function canonical(): QueueEntry[] {
-    return buildInitialQueue(strength, mobility);
-  }
-
-  let queue = $state<QueueEntry[]>(canonical());
+  let location = $state<Location>(getLastLocation());
+  let queue = $state<QueueEntry[]>(buildInitialQueue(location));
   let removedSlugs = $state<string[]>([]);
   let starting = $state(false);
 
@@ -38,7 +36,17 @@
   }
 
   function handleReset() {
-    queue = canonical();
+    queue = buildInitialQueue(location);
+    removedSlugs = [];
+  }
+
+  function handleLocation(next: Location) {
+    if (next === location) return;
+    location = next;
+    setLastLocation(next);
+    // Flipping is a context switch: reset to canonical order for the new
+    // location and drop any prior edits, same effect as Reset.
+    queue = buildInitialQueue(next);
     removedSlugs = [];
   }
 
@@ -57,6 +65,33 @@
 </script>
 
 <div class="tweak">
+  <div
+    class="location-toggle"
+    role="radiogroup"
+    aria-label="Where are you training?"
+  >
+    <button
+      class="location-option"
+      class:active={location === 'gym'}
+      role="radio"
+      aria-checked={location === 'gym'}
+      type="button"
+      onclick={() => handleLocation('gym')}
+    >
+      Gym
+    </button>
+    <button
+      class="location-option"
+      class:active={location === 'home'}
+      role="radio"
+      aria-checked={location === 'home'}
+      type="button"
+      onclick={() => handleLocation('home')}
+    >
+      Home
+    </button>
+  </div>
+
   <ExerciseList
     queue={queue}
     mode="editable"
@@ -88,6 +123,37 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
+  }
+  .location-toggle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+  }
+  .location-option {
+    appearance: none;
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 14px var(--space-2);
+    min-height: 48px;
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+    transition: background 140ms ease, color 140ms ease;
+  }
+  .location-option.active {
+    background: var(--accent);
+    color: var(--bg);
+  }
+  .location-option:active:not(.active) {
+    color: var(--fg);
   }
   .tweak-controls {
     display: grid;

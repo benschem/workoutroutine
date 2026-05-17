@@ -1,11 +1,8 @@
 ---
 import Base from '@/layouts/Base.astro';
-import ExerciseList from '@/components/ExerciseList.svelte';
-import { buildInitialQueue } from '@/lib/queue';
-import { strength, mobility } from '@/data/session';
+import HomeList from '@/components/HomeList.svelte';
 import { link } from '@/lib/link';
 
-const initialQueue = buildInitialQueue(strength, mobility);
 const startHref = link('tweak');
 ---
 
@@ -41,7 +38,7 @@ const startHref = link('tweak');
     </a>
 
     <section class="home-list">
-      <ExerciseList queue={initialQueue} mode="readonly" />
+      <HomeList client:only="svelte" />
     </section>
   </main>
 </Base>

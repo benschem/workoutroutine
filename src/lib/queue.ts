@@ -1,17 +1,14 @@
-import type { Block, Exercise } from '@/data/session';
+import { exercisesFor, type Block, type Location } from '@/data/session';
 
 export type QueueEntry = { slug: string; block: Block };
 
-export function buildInitialQueue(
-  strengthExercises: Exercise[],
-  mobilityExercises: Exercise[]
-): QueueEntry[] {
+export function buildInitialQueue(location: Location): QueueEntry[] {
   return [
-    ...strengthExercises.map((exercise) => ({
+    ...exercisesFor(location, 'strength').map((exercise) => ({
       slug: exercise.slug,
       block: 'strength' as const,
     })),
-    ...mobilityExercises.map((exercise) => ({
+    ...exercisesFor(location, 'mobility').map((exercise) => ({
       slug: exercise.slug,
       block: 'mobility' as const,
     })),
