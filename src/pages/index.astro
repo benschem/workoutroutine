@@ -1,14 +1,147 @@
 ---
-// Placeholder home — wired up in Part 2.
+import Base from '@/layouts/Base.astro';
+import ExerciseList from '@/components/ExerciseList.svelte';
+import { buildInitialQueue } from '@/lib/queue';
+import { strength, mobility } from '@/data/session';
+import { link } from '@/lib/link';
+
+const initialQueue = buildInitialQueue(strength, mobility);
+const startHref = link('tweak');
 ---
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Gym</title>
-  </head>
-  <body>
-    <p>Gym — Part 1 scaffold. Pages land in Part 2.</p>
-  </body>
-</html>
+
+<Base title="Gym">
+  <main class="app home">
+    <aside class="ios-hint" id="ios-hint" hidden>
+      <div class="ios-hint-text">
+        <p class="label">Install</p>
+        <p>
+          Tap <strong>Share</strong> → <strong>Add to Home Screen</strong>
+        </p>
+      </div>
+      <button
+        class="ios-hint-dismiss"
+        id="ios-hint-dismiss"
+        type="button"
+        aria-label="Dismiss"
+      >
+        ×
+      </button>
+    </aside>
+
+    <header class="home-header">
+      <p class="label" id="today-date">&nbsp;</p>
+      <div class="hero">
+        <p class="display hero-headline" id="hero-headline">LET&rsquo;S GO.</p>
+        <p class="muted hero-sub" id="hero-sub">first session.</p>
+      </div>
+    </header>
+
+    <a href={startHref} class="btn btn--primary btn--xl start-cta">
+      Start session
+    </a>
+
+    <section class="home-list">
+      <p class="label">Today</p>
+      <ExerciseList queue={initialQueue} mode="readonly" />
+    </section>
+  </main>
+</Base>
+
+<script>
+  import { getLastWorkedOutAt, daysSince } from '@/lib/storage';
+
+  const todayEl = document.getElementById('today-date');
+  const headlineEl = document.getElementById('hero-headline');
+  const subEl = document.getElementById('hero-sub');
+
+  function renderDate() {
+    if (!todayEl) return;
+    const now = new Date();
+    const weekday = now
+      .toLocaleDateString(undefined, { weekday: 'short' })
+      .toUpperCase();
+    const month = now
+      .toLocaleDateString(undefined, { month: 'short' })
+      .toUpperCase();
+    const day = now.getDate();
+    todayEl.textContent = `${weekday} · ${month} ${day}`;
+  }
+
+  function renderHero() {
+    if (!headlineEl || !subEl) return;
+    const lastMs = getLastWorkedOutAt();
+    if (lastMs === null) {
+      headlineEl.textContent = "LET’S GO.";
+      subEl.textContent = 'first session.';
+      return;
+    }
+    const days = daysSince(lastMs);
+    if (days <= 0) {
+      headlineEl.textContent = 'TODAY.';
+      subEl.textContent = 'already done — rest up.';
+    } else {
+      headlineEl.textContent = String(days);
+      subEl.textContent = days === 1
+        ? 'day since last session.'
+        : 'days since last session.';
+    }
+  }
+
+  function maybeShowIosHint() {
+    const hint = document.getElementById('ios-hint');
+    const dismiss = document.getElementById('ios-hint-dismiss');
+    if (!hint || !dismiss) return;
+
+    const DISMISS_KEY = 'gym:iosHintDismissed';
+    const ua = navigator.userAgent;
+    const isIPhoneIPad =
+      /iPad|iPhone|iPod/.test(ua) ||
+      (ua.includes('Mac') && navigator.maxTouchPoints > 1);
+    const navAny = window.navigator as unknown as { standalone?: boolean };
+    const isStandalone =
+      navAny.standalone === true ||
+      window.matchMedia('(display-mode: standalone)').matches;
+    const dismissed = localStorage.getItem(DISMISS_KEY) === '1';
+
+    if (isIPhoneIPad && !isStandalone && !dismissed) {
+      hint.removeAttribute('hidden');
+    }
+    dismiss.addEventListener('click', () => {
+      localStorage.setItem(DISMISS_KEY, '1');
+      hint.setAttribute('hidden', '');
+    });
+  }
+
+  renderDate();
+  renderHero();
+  maybeShowIosHint();
+</script>
+
+<style>
+  .home {
+    gap: 18px;
+  }
+  .home-header {
+    padding: 4px 0 0;
+  }
+  .hero {
+    margin-top: 12px;
+  }
+  .hero-headline {
+    word-break: break-word;
+  }
+  .hero-sub {
+    margin-top: 8px;
+    font-size: 1rem;
+    letter-spacing: -0.01em;
+  }
+  .start-cta {
+    margin-top: 4px;
+  }
+  .home-list {
+    margin-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+</style>
