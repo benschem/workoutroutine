@@ -9,6 +9,7 @@
   } from '@/lib/queue';
   import { strength, mobility } from '@/data/session';
   import { createActive } from '@/lib/persistence';
+  import { unlockAudio } from '@/lib/cues';
   import { link } from '@/lib/link';
 
   function canonical(): QueueEntry[] {
@@ -45,8 +46,9 @@
     if (queue.length === 0 || starting) return;
     starting = true;
 
-    // Web Audio unlock hook — wired into cues.ts in Part 3.
-    // (Must run inside this user-gesture handler to satisfy iOS autoplay rules.)
+    // Unlock Web Audio inside this user gesture — iOS will keep it usable
+    // for the session if it survives in the same browsing context.
+    unlockAudio();
 
     const finalQueue = queue.map((entry) => ({ slug: entry.slug }));
     createActive(finalQueue, removedSlugs);
