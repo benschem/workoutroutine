@@ -1,0 +1,34 @@
+---
+import Base from '@/layouts/Base.astro';
+import DoneScreen from '@/components/DoneScreen.svelte';
+import { link } from '@/lib/link';
+
+const homeHref = link();
+---
+
+<Base title="Done.">
+  <main class="app done-page">
+    <header class="done-header">
+      <p class="label">Session</p>
+      <h1 class="display done-headline">Done.</h1>
+    </header>
+
+    <DoneScreen client:only="svelte" />
+
+    <a href={homeHref} class="btn btn--primary btn--xl mt-auto">Back to home</a>
+  </main>
+</Base>
+
+<style>
+  .done-page {
+    gap: 28px;
+  }
+  .done-header {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .done-headline {
+    letter-spacing: -0.05em;
+  }
+</style>

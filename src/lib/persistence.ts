@@ -126,3 +126,44 @@ export function replay(
   state = reduce(state, { type: 'tick' }, nowMs);
   return state;
 }
+
+// Sums pause + hidden-during-work intervals and subtracts from wall clock.
+// Used by the Done screen to report "real" session time. Doesn't try to be
+// perfect about a rare edge case where pause and visibility-hide overlap
+// (which the reducer doesn't really support either).
+export function computeEffectiveDuration(
+  persisted: PersistedSession,
+  nowMs: number = Date.now()
+): number {
+  let state = initialState(
+    persisted.initialQueue,
+    persisted.removedSlugs,
+    persisted.sessionStartedAt
+  );
+  let totalPausedMs = 0;
+  let totalHiddenWorkMs = 0;
+
+  for (const event of persisted.events) {
+    if (event.action.type === 'togglePause' && state.pausedAt !== null) {
+      totalPausedMs += event.at - state.pausedAt;
+    }
+    if (
+      event.action.type === 'visibilityChange' &&
+      !event.action.hidden &&
+      state.hiddenAt !== null
+    ) {
+      totalHiddenWorkMs += event.at - state.hiddenAt;
+    }
+    state = reduce(state, event.action as Action, event.at);
+  }
+
+  if (state.pausedAt !== null) {
+    totalPausedMs += Math.max(0, nowMs - state.pausedAt);
+  }
+  if (state.hiddenAt !== null) {
+    totalHiddenWorkMs += Math.max(0, nowMs - state.hiddenAt);
+  }
+
+  const wallClockMs = Math.max(0, nowMs - persisted.sessionStartedAt);
+  return Math.max(0, wallClockMs - totalPausedMs - totalHiddenWorkMs);
+}

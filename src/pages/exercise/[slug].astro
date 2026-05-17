@@ -1,0 +1,176 @@
+---
+import Base from '@/layouts/Base.astro';
+import { allExercises, type Exercise } from '@/data/session';
+import { link } from '@/lib/link';
+
+export async function getStaticPaths() {
+  return allExercises.map((exercise) => ({
+    params: { slug: exercise.slug },
+    props: { exercise },
+  }));
+}
+
+interface Props {
+  exercise: Exercise;
+}
+
+const { exercise } = Astro.props;
+
+function formatSpec(e: Exercise): string {
+  if (e.block === 'strength' && e.reps !== undefined) {
+    return `${e.sets} × ${e.reps} reps`;
+  }
+  return `${e.sets} × ${e.workSeconds}s hold`;
+}
+
+function formatTiming(e: Exercise): string {
+  if (e.block === 'strength') {
+    return `~${e.workSeconds}s work · ${e.restSeconds}s rest between sets`;
+  }
+  return `${e.restSeconds}s rest between holds`;
+}
+
+const isStubDescription = exercise.description.startsWith('TODO:');
+const homeHref = link();
+const photoHref = exercise.photo ? link(exercise.photo) : null;
+const gifHref = exercise.gif ? link(exercise.gif) : null;
+---
+
+<Base title={exercise.name}>
+  <main class="app show">
+    <a href={homeHref} class="linkish">← Back</a>
+
+    <header class="show-header">
+      <p class="label show-pattern-label">
+        Fills <span class="pattern-badge">{exercise.pattern}</span>
+      </p>
+      <h1 class="h1">{exercise.name}</h1>
+    </header>
+
+    <section class="show-spec">
+      <p class="h2 show-spec-line">{formatSpec(exercise)}</p>
+      <p class="muted show-timing">{formatTiming(exercise)}</p>
+    </section>
+
+    <div class="show-assets">
+      {photoHref ? (
+        <div class="asset" style="aspect-ratio: 16/9">
+          <img src={photoHref} alt={`${exercise.name} photo`} />
+        </div>
+      ) : (
+        <div class="placeholder placeholder--photo">
+          <span class="placeholder-label">{exercise.pattern}</span>
+          <span class="placeholder-note">photo</span>
+        </div>
+      )}
+      {gifHref ? (
+        <div class="asset" style="aspect-ratio: 1/1">
+          <img src={gifHref} alt={`${exercise.name} demonstration`} />
+        </div>
+      ) : (
+        <div class="placeholder placeholder--gif">
+          <span class="placeholder-label">{exercise.pattern}</span>
+          <span class="placeholder-note">demo gif</span>
+        </div>
+      )}
+    </div>
+
+    <section class="show-section">
+      <h2 class="label">About</h2>
+      <p class:list={["show-prose", isStubDescription && 'todo']}>
+        {exercise.description}
+      </p>
+    </section>
+
+    {exercise.tips.length > 0 && (
+      <section class="show-section">
+        <h2 class="label">Tips</h2>
+        <ul class="bullets">
+          {exercise.tips.map((tip) => (
+            <li class:list={["bullet", tip.startsWith('TODO:') && 'todo']}>{tip}</li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    {exercise.thingsToAvoid.length > 0 && (
+      <section class="show-section">
+        <h2 class="label">Avoid</h2>
+        <ul class="bullets">
+          {exercise.thingsToAvoid.map((avoid) => (
+            <li class:list={["bullet", avoid.startsWith('TODO:') && 'todo']}>{avoid}</li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    <a href={homeHref} class="btn btn--ghost mt-auto show-back-btn">Back to home</a>
+  </main>
+</Base>
+
+<style>
+  .show {
+    gap: 18px;
+  }
+  .show-header {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .show-pattern-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .show-spec {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .show-spec-line {
+    line-height: 1.05;
+    font-family: var(--font-mono);
+    letter-spacing: -0.01em;
+  }
+  .show-timing {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+  }
+  .show-assets {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 4px;
+  }
+  .show-section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .show-prose {
+    line-height: 1.55;
+    color: var(--fg);
+  }
+  .bullets {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .bullet {
+    position: relative;
+    padding-left: 22px;
+    line-height: 1.55;
+  }
+  .bullet::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.65em;
+    width: 10px;
+    height: 2px;
+    background: var(--accent);
+  }
+  .show-back-btn {
+    margin-top: 12px;
+  }
+</style>

@@ -1,0 +1,47 @@
+---
+import Base from '@/layouts/Base.astro';
+import { link } from '@/lib/link';
+
+const homeHref = link();
+---
+
+<Base title="Session">
+  <main class="app session-stub" id="session-stub" hidden>
+    <header class="session-header">
+      <p class="label">Active session</p>
+      <h1 class="h1">Timer coming in Part&nbsp;3.</h1>
+      <p class="muted session-sub">
+        The state machine, persistence layer, and active session log are wired up.
+        The full timer island lands next.
+      </p>
+    </header>
+    <a href={homeHref} class="btn btn--ghost mt-auto">Back to home</a>
+  </main>
+</Base>
+
+<script>
+  import { link } from '@/lib/link';
+  import { loadActive } from '@/lib/persistence';
+
+  const result = loadActive();
+  if (result.status !== 'ok') {
+    window.location.replace(link('tweak'));
+  } else {
+    document.getElementById('session-stub')?.removeAttribute('hidden');
+  }
+</script>
+
+<style>
+  .session-stub {
+    gap: 18px;
+  }
+  .session-header {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .session-sub {
+    font-size: 0.95rem;
+    line-height: 1.55;
+  }
+</style>
