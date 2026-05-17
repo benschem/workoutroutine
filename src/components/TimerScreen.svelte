@@ -15,6 +15,7 @@
     clearActive,
   } from '@/lib/persistence';
   import { exerciseBySlug, type Exercise } from '@/data/session';
+  import { getLastLocation, getWorkingWeight } from '@/lib/storage';
   import {
     resumeAudio,
     cueWorkEnd,
@@ -167,6 +168,16 @@
     return null;
   }
 
+  function weightText(s: State): string | null {
+    const ex = displayedExercise(s);
+    if (!ex || ex.block !== 'strength') return null;
+    if (s.phase.kind !== 'work') return null;
+    const location = getLastLocation();
+    const kg = getWorkingWeight(ex.slug, location) ?? ex.startingWeightKg;
+    if (kg == null) return null;
+    return `${kg} kg`;
+  }
+
   function formatMs(ms: number): string {
     const totalSec = Math.max(0, Math.ceil(ms / 1000));
     const min = Math.floor(totalSec / 60);
@@ -183,6 +194,7 @@
   const phaseClass = $derived(state ? phaseAccent(state.phase) : '');
   const setText = $derived(state ? setCountText(state) : '');
   const reps = $derived(state ? repsText(state) : null);
+  const weight = $derived(state ? weightText(state) : null);
   const timeText = $derived(
     state ? formatMs(Math.max(0, msLeft(state, nowMs))) : '0:00'
   );
@@ -484,6 +496,10 @@
 
       <p class="meta">
         <span>{setText}</span>
+        {#if weight}
+          <span class="meta-sep">·</span>
+          <span class="meta-weight">{weight}</span>
+        {/if}
         {#if reps}
           <span class="meta-sep">·</span>
           <span class="meta-reps">{reps}</span>
@@ -693,6 +709,10 @@
     color: var(--dim);
   }
   .meta-reps {
+    color: var(--phase);
+    font-weight: 700;
+  }
+  .meta-weight {
     color: var(--phase);
     font-weight: 700;
   }

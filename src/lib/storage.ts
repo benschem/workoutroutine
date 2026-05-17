@@ -3,8 +3,11 @@ import type { Location } from '@/data/session';
 const LAST_WORKED_OUT_KEY = 'gym:lastWorkedOutAt';
 const LAST_LOCATION_KEY = 'gym:lastLocation';
 const SESSION_HISTORY_KEY = 'gym:sessionHistory';
+const WORKING_WEIGHTS_KEY = 'gym:workingWeights';
 const SESSION_HISTORY_CAP = 500;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+type WorkingWeightEntry = { gym?: number; home?: number };
 
 export type SessionRecord = {
   at: number;
@@ -107,4 +110,54 @@ export function sessionsInLastNDays(
 ): SessionRecord[] {
   const cutoff = nowMs - n * MS_PER_DAY;
   return getSessionHistory().filter((r) => r.at >= cutoff);
+}
+
+function readWorkingWeights(): Record<string, WorkingWeightEntry> {
+  const storage = getStorage();
+  if (!storage) return {};
+  const stored = storage.getItem(WORKING_WEIGHTS_KEY);
+  if (!stored) return {};
+  try {
+    const parsed = JSON.parse(stored);
+    if (parsed == null || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const out: Record<string, WorkingWeightEntry> = {};
+    for (const [slug, value] of Object.entries(parsed)) {
+      if (value == null || typeof value !== 'object') continue;
+      const entry: WorkingWeightEntry = {};
+      const v = value as { gym?: unknown; home?: unknown };
+      if (typeof v.gym === 'number' && Number.isFinite(v.gym)) entry.gym = v.gym;
+      if (typeof v.home === 'number' && Number.isFinite(v.home)) entry.home = v.home;
+      out[slug] = entry;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+export function getWorkingWeight(slug: string, location: Location): number | null {
+  const all = readWorkingWeights();
+  const entry = all[slug];
+  if (!entry) return null;
+  const value = entry[location];
+  return typeof value === 'number' ? value : null;
+}
+
+export function setWorkingWeight(
+  slug: string,
+  location: Location,
+  kg: number
+): void {
+  const storage = getStorage();
+  if (!storage) return;
+  if (!Number.isFinite(kg)) return;
+  const all = readWorkingWeights();
+  const entry = all[slug] ?? {};
+  entry[location] = kg;
+  all[slug] = entry;
+  try {
+    storage.setItem(WORKING_WEIGHTS_KEY, JSON.stringify(all));
+  } catch {
+    // ignore
+  }
 }

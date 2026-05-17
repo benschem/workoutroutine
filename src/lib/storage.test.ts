@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   appendSessionRecord,
   getSessionHistory,
+  getWorkingWeight,
   sessionsInLastNDays,
+  setWorkingWeight,
   type SessionRecord,
 } from '@/lib/storage';
 
@@ -94,5 +96,57 @@ describe('session history', () => {
     );
     const all = getSessionHistory();
     expect(all).toHaveLength(1);
+  });
+});
+
+describe('working weights', () => {
+  it('returns null when nothing stored', () => {
+    expect(getWorkingWeight('goblet-squat', 'gym')).toBeNull();
+    expect(getWorkingWeight('goblet-squat', 'home')).toBeNull();
+  });
+
+  it('round-trips per slug and location', () => {
+    setWorkingWeight('goblet-squat', 'gym', 22.5);
+    setWorkingWeight('romanian-deadlift', 'gym', 32.5);
+    expect(getWorkingWeight('goblet-squat', 'gym')).toBe(22.5);
+    expect(getWorkingWeight('romanian-deadlift', 'gym')).toBe(32.5);
+    expect(getWorkingWeight('goblet-squat', 'home')).toBeNull();
+  });
+
+  it('keeps gym and home weights independent for the same slug', () => {
+    setWorkingWeight('push-up', 'gym', 5);
+    setWorkingWeight('push-up', 'home', 10);
+    expect(getWorkingWeight('push-up', 'gym')).toBe(5);
+    expect(getWorkingWeight('push-up', 'home')).toBe(10);
+  });
+
+  it('overwrites a prior value on the same key', () => {
+    setWorkingWeight('goblet-squat', 'gym', 20);
+    setWorkingWeight('goblet-squat', 'gym', 22.5);
+    expect(getWorkingWeight('goblet-squat', 'gym')).toBe(22.5);
+  });
+
+  it('ignores non-finite values', () => {
+    setWorkingWeight('goblet-squat', 'gym', 20);
+    setWorkingWeight('goblet-squat', 'gym', Number.NaN);
+    expect(getWorkingWeight('goblet-squat', 'gym')).toBe(20);
+  });
+
+  it('ignores malformed JSON in storage', () => {
+    localStorage.setItem('gym:workingWeights', '{not-json');
+    expect(getWorkingWeight('goblet-squat', 'gym')).toBeNull();
+  });
+
+  it('drops malformed entries when reading', () => {
+    localStorage.setItem(
+      'gym:workingWeights',
+      JSON.stringify({
+        'goblet-squat': { gym: 20, home: 'nope' },
+        'romanian-deadlift': null,
+      })
+    );
+    expect(getWorkingWeight('goblet-squat', 'gym')).toBe(20);
+    expect(getWorkingWeight('goblet-squat', 'home')).toBeNull();
+    expect(getWorkingWeight('romanian-deadlift', 'gym')).toBeNull();
   });
 });

@@ -28,6 +28,8 @@ export type Exercise = {
   workSeconds: number;
   restSeconds: number;
   reps?: number;
+  startingWeightKg?: number;
+  weightIncrementKg?: number;
   description: string;
   tips: string[];
   thingsToAvoid: string[];
@@ -57,6 +59,8 @@ const gobletSquat: Exercise = {
   block: 'strength',
   pattern: 'squat',
   ...STRENGTH_DEFAULTS,
+  startingWeightKg: 20,
+  weightIncrementKg: 2.5,
   description:
     'Hold one dumbbell vertically at the chest with the elbows tucked down. Feet just outside shoulder-width, toes slightly turned out. Sit down between the hips, knees tracking over toes, chest tall. Drive through the whole foot to stand. Holding the weight at the chest acts as a counterweight that makes depth easier than a back squat, which is the point: groove the pattern under manageable load.',
   tips: [
@@ -109,6 +113,8 @@ const romanianDeadlift: Exercise = {
   block: 'strength',
   pattern: 'hinge',
   ...STRENGTH_DEFAULTS,
+  startingWeightKg: 30,
+  weightIncrementKg: 2.5,
   description:
     'Stand holding a dumbbell in each hand at the front of the thighs, knees soft (not locked, not bent into a squat). Push the hips straight back, letting the dumbbells slide down the legs. Lower until you feel a strong stretch in the hamstrings, usually somewhere around mid-shin depending on length. Squeeze the glutes to stand back up. Shins stay nearly vertical the whole time. This is a hinge, not a squat.',
   tips: [
@@ -161,6 +167,8 @@ const dumbbellBenchPress: Exercise = {
   block: 'strength',
   pattern: 'horizontal push',
   ...STRENGTH_DEFAULTS,
+  startingWeightKg: 15,
+  weightIncrementKg: 2.5,
   description:
     'Lie flat on a bench with a dumbbell in each hand, feet planted on the floor. Start with dumbbells stacked over the chest, palms facing forward. Lower under control until the elbows are roughly level with the torso, at about a 75 degree angle from the body (not flared straight out). Press back up. Dumbbells let each side work independently and are easier on the shoulders than a barbell.',
   tips: [
@@ -265,6 +273,8 @@ const dumbbellShoulderPress: Exercise = {
   block: 'strength',
   pattern: 'vertical push',
   ...STRENGTH_DEFAULTS,
+  startingWeightKg: 10,
+  weightIncrementKg: 1,
   description:
     'Sit on a bench with back support, dumbbells at the shoulders, palms facing forward. Press straight up until the arms lock out overhead with the dumbbells stacked over the shoulders. Lower under control to roughly ear height. Ribs stay pulled down: no arching the lower back to press more weight, that just turns it into a sloppy incline press.',
   tips: [
