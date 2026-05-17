@@ -24,8 +24,8 @@ describe('queue', () => {
 
   it('remove drops by slug', () => {
     const queue = buildInitialQueue(strength, mobility);
-    const trimmed = remove(queue, 'lat-pulldown');
-    expect(trimmed.find((entry) => entry.slug === 'lat-pulldown')).toBeUndefined();
+    const trimmed = remove(queue, 'pull-up');
+    expect(trimmed.find((entry) => entry.slug === 'pull-up')).toBeUndefined();
     expect(trimmed).toHaveLength(queue.length - 1);
   });
 

@@ -104,6 +104,21 @@ const gifHref = exercise.gif ? link(exercise.gif) : null;
       </section>
     )}
 
+    {exercise.alternates.length > 0 && (
+      <section class="show-section">
+        <h2 class="label-section">Swap for</h2>
+        <p class="muted swap-intro">Other moves that fill <span class="pattern-badge">{exercise.pattern}</span>.</p>
+        <ul class="alternates">
+          {exercise.alternates.map((alt) => (
+            <li class="alternate">
+              <span class="alternate-name">{alt.name}</span>
+              <span class="alternate-note">{alt.note}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
     <a href={homeHref} class="btn btn--ghost mt-auto show-back-btn">Back to home</a>
   </main>
 </Base>
@@ -172,5 +187,36 @@ const gifHref = exercise.gif ? link(exercise.gif) : null;
   }
   .show-back-btn {
     margin-top: var(--space-2);
+  }
+  .swap-intro {
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    flex-wrap: wrap;
+  }
+  .alternates {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .alternate {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-2);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+  .alternate-name {
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--fg);
+  }
+  .alternate-note {
+    color: var(--muted);
+    font-size: 0.95rem;
+    line-height: 1.5;
   }
 </style>
