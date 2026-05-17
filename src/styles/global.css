@@ -433,11 +433,23 @@ svg {
   border: 1px solid var(--border);
   overflow: hidden;
 }
-.asset img {
+.asset img,
+.asset video {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
+}
+.asset--video {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--border);
+  aspect-ratio: 2 / 1;
+}
+.asset--video:has(video:only-child) {
+  grid-template-columns: 1fr;
+  aspect-ratio: 1 / 1;
 }
 .placeholder {
   width: 100%;

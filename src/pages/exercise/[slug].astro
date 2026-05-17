@@ -32,7 +32,8 @@ function formatTiming(e: Exercise): string {
 
 const isStubDescription = exercise.description.startsWith('TODO:');
 const homeHref = link();
-const gifHref = exercise.gif ? link(exercise.gif) : null;
+const videoFrontHref = exercise.videoFront ? link(exercise.videoFront) : null;
+const videoSideHref = exercise.videoSide ? link(exercise.videoSide) : null;
 ---
 
 <Base title={exercise.name}>
@@ -52,14 +53,15 @@ const gifHref = exercise.gif ? link(exercise.gif) : null;
     </section>
 
     <div class="show-assets">
-      {gifHref ? (
-        <div class="asset" style="aspect-ratio: 1/1">
-          <img src={gifHref} alt={`${exercise.name} demonstration`} />
+      {videoFrontHref ? (
+        <div class="asset asset--video">
+          <video src={videoFrontHref} autoplay muted loop playsinline />
+          {videoSideHref && <video src={videoSideHref} autoplay muted loop playsinline />}
         </div>
       ) : (
         <div class="placeholder placeholder--gif">
           <span class="placeholder-label">{exercise.pattern}</span>
-          <span class="placeholder-note">demo gif</span>
+          <span class="placeholder-note">demo</span>
         </div>
       )}
     </div>

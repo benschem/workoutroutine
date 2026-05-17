@@ -5,6 +5,8 @@ import {
   clearActive,
   createActive,
   loadActive,
+  readActuals,
+  setActual,
 } from '@/lib/persistence';
 
 beforeEach(() => {
@@ -98,6 +100,32 @@ describe('persistence', () => {
     expect(loadActive(SESSION_START_MS + 1).status).toBe('ok');
     clearActive();
     expect(loadActive(SESSION_START_MS + 1).status).toBe('none');
+  });
+
+  it('setActual writes per slug and survives reload', () => {
+    createActive([{ slug: GOBLET_SQUAT }, { slug: ROMANIAN_DEADLIFT }], [], SESSION_START_MS);
+    setActual(GOBLET_SQUAT, { weightKg: 22.5, reps: 6 });
+    setActual(ROMANIAN_DEADLIFT, { reps: 8 });
+    const actuals = readActuals();
+    expect(actuals[GOBLET_SQUAT]).toEqual({ weightKg: 22.5, reps: 6 });
+    expect(actuals[ROMANIAN_DEADLIFT]).toEqual({ reps: 8 });
+
+    const loaded = loadActive(SESSION_START_MS + 1000);
+    expect(loaded.status).toBe('ok');
+    if (loaded.status !== 'ok') throw new Error('unreachable');
+    expect(loaded.persisted.actuals?.[GOBLET_SQUAT]).toEqual({ weightKg: 22.5, reps: 6 });
+  });
+
+  it('setActual merges partial updates (e.g. deload decision separately)', () => {
+    createActive([{ slug: GOBLET_SQUAT }], [], SESSION_START_MS);
+    setActual(GOBLET_SQUAT, { weightKg: 20, reps: 8 });
+    setActual(GOBLET_SQUAT, { deloadDecision: 'declined' });
+    const actuals = readActuals();
+    expect(actuals[GOBLET_SQUAT]).toEqual({
+      weightKg: 20,
+      reps: 8,
+      deloadDecision: 'declined',
+    });
   });
 
   it('appendEvent updates lastEventAt for staleness window', () => {

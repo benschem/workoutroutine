@@ -13,9 +13,17 @@
     loadActive,
     appendEvent,
     clearActive,
+    readActuals,
+    setActual,
   } from '@/lib/persistence';
   import { exerciseBySlug, type Exercise } from '@/data/session';
-  import { getLastLocation, getWorkingWeight } from '@/lib/storage';
+  import {
+    getLastLocation,
+    getRecentOutcomes,
+    getWorkingWeight,
+    setWorkingWeight,
+  } from '@/lib/storage';
+  import { deloadWeight } from '@/lib/progression';
   import {
     resumeAudio,
     cueWorkEnd,
@@ -31,6 +39,8 @@
   } from '@/lib/cues';
   import { link } from '@/lib/link';
   import PeekSheet from './PeekSheet.svelte';
+  import ActualSheet from './ActualSheet.svelte';
+  import DeloadSheet from './DeloadSheet.svelte';
   import ResumePrompt from './ResumePrompt.svelte';
 
   type View = 'loading' | 'prompt' | 'timer' | 'redirecting';
@@ -43,7 +53,12 @@
   let promptExerciseName = $state<string | null>(null);
   let promptTimeText = $state<string | null>(null);
   let peekOpen = $state(false);
+  let actualOpen = $state(false);
+  let deloadOpen = $state(false);
+  let deloadContext = $state<{ slug: string; weightKg: number } | null>(null);
   let endConfirming = $state(false);
+
+  const deloadCheckedSlugs = new Set<string>();
 
   let rafHandle: number | null = null;
   let endConfirmTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -204,6 +219,34 @@
       (state.phase.kind === 'work' || state.phase.kind === 'restBetweenSets') &&
       state.phase.queueIndex < state.queue.length - 1
   );
+  const specTappable = $derived(
+    state !== null &&
+      exercise !== null &&
+      exercise.block === 'strength' &&
+      (state.phase.kind === 'getReady' ||
+        state.phase.kind === 'work' ||
+        state.phase.kind === 'restBetweenSets')
+  );
+
+  // Fire the deload sheet the first time we land on a strength exercise this
+  // session whose most recent outcome was 'deload-suggested' — unless the user
+  // already decided (persisted in actuals so refresh doesn't re-prompt).
+  $effect(() => {
+    if (view !== 'timer') return;
+    if (!exercise || exercise.block !== 'strength') return;
+    const slug = exercise.slug;
+    if (deloadCheckedSlugs.has(slug)) return;
+    deloadCheckedSlugs.add(slug);
+    const location = getLastLocation();
+    const actuals = readActuals();
+    if (actuals[slug]?.deloadDecision) return;
+    const recent = getRecentOutcomes(slug, location, 1);
+    if (recent[0]?.outcome !== 'deload-suggested') return;
+    const currentWeight = getWorkingWeight(slug, location) ?? exercise.startingWeightKg;
+    if (currentWeight == null) return;
+    deloadContext = { slug, weightKg: currentWeight };
+    deloadOpen = true;
+  });
 
   // ---------------- rAF tick loop ----------------
 
@@ -440,6 +483,34 @@
     peekOpen = false;
   }
 
+  function openActual() {
+    if (!exercise || exercise.block !== 'strength') return;
+    actualOpen = true;
+  }
+
+  function closeActual() {
+    actualOpen = false;
+  }
+
+  function handleDeloadDecision(taken: boolean) {
+    if (!deloadContext) {
+      deloadOpen = false;
+      return;
+    }
+    const { slug, weightKg } = deloadContext;
+    const ex = exerciseBySlug[slug];
+    const location = getLastLocation();
+    if (taken && ex?.weightIncrementKg != null) {
+      const next = deloadWeight(weightKg, ex.weightIncrementKg);
+      setWorkingWeight(slug, location, next);
+      setActual(slug, { deloadDecision: 'taken' });
+    } else {
+      setActual(slug, { deloadDecision: 'declined' });
+    }
+    deloadOpen = false;
+    deloadContext = null;
+  }
+
   function handleEndClick() {
     if (endConfirming) {
       if (endConfirmTimeout !== null) {
@@ -494,17 +565,32 @@
         </span>
       </button>
 
-      <p class="meta">
-        <span>{setText}</span>
-        {#if weight}
-          <span class="meta-sep">·</span>
-          <span class="meta-weight">{weight}</span>
-        {/if}
-        {#if reps}
-          <span class="meta-sep">·</span>
-          <span class="meta-reps">{reps}</span>
-        {/if}
-      </p>
+      {#if specTappable}
+        <button class="meta meta-btn" type="button" onclick={openActual}>
+          <span>{setText}</span>
+          {#if weight}
+            <span class="meta-sep">·</span>
+            <span class="meta-weight">{weight}</span>
+          {/if}
+          {#if reps}
+            <span class="meta-sep">·</span>
+            <span class="meta-reps">{reps}</span>
+          {/if}
+          <span class="meta-chev" aria-hidden="true">▾</span>
+        </button>
+      {:else}
+        <p class="meta">
+          <span>{setText}</span>
+          {#if weight}
+            <span class="meta-sep">·</span>
+            <span class="meta-weight">{weight}</span>
+          {/if}
+          {#if reps}
+            <span class="meta-sep">·</span>
+            <span class="meta-reps">{reps}</span>
+          {/if}
+        </p>
+      {/if}
 
       <p class="countdown" aria-live="polite">{timeText}</p>
 
@@ -587,6 +673,23 @@
 
   {#if peekOpen && exercise}
     <PeekSheet exercise={exercise} onDismiss={closePeek} />
+  {/if}
+
+  {#if actualOpen && exercise && exercise.block === 'strength'}
+    <ActualSheet
+      exercise={exercise}
+      currentWeightKg={getWorkingWeight(exercise.slug, getLastLocation()) ?? exercise.startingWeightKg ?? null}
+      currentReps={exercise.reps ?? 0}
+      onDismiss={closeActual}
+    />
+  {/if}
+
+  {#if deloadOpen && deloadContext && exerciseBySlug[deloadContext.slug]}
+    <DeloadSheet
+      exercise={exerciseBySlug[deloadContext.slug]!}
+      currentWeightKg={deloadContext.weightKg}
+      onDecision={handleDeloadDecision}
+    />
   {/if}
 {:else}
   <div class="loading" aria-hidden="true"></div>
@@ -704,6 +807,25 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
+  }
+  .meta-btn {
+    background: transparent;
+    border: none;
+    color: inherit;
+    padding: 2px var(--space-1);
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    cursor: pointer;
+    min-height: 32px;
+  }
+  .meta-btn:active {
+    opacity: 0.7;
+  }
+  .meta-chev {
+    margin-left: 4px;
+    color: var(--dim);
+    font-size: 0.9em;
   }
   .meta-sep {
     color: var(--dim);

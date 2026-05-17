@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  appendOutcome,
   appendSessionRecord,
+  getRecentOutcomes,
   getSessionHistory,
   getWorkingWeight,
   sessionsInLastNDays,
@@ -148,5 +150,57 @@ describe('working weights', () => {
     expect(getWorkingWeight('goblet-squat', 'gym')).toBe(20);
     expect(getWorkingWeight('goblet-squat', 'home')).toBeNull();
     expect(getWorkingWeight('romanian-deadlift', 'gym')).toBeNull();
+  });
+});
+
+describe('exercise outcomes', () => {
+  it('returns [] when none stored', () => {
+    expect(getRecentOutcomes('goblet-squat', 'gym')).toEqual([]);
+  });
+
+  it('appends and returns most-recent first', () => {
+    appendOutcome('goblet-squat', 'gym', 'progress', NOW - 2000);
+    appendOutcome('goblet-squat', 'gym', 'hold', NOW - 1000);
+    appendOutcome('goblet-squat', 'gym', 'deload-suggested', NOW);
+    const recent = getRecentOutcomes('goblet-squat', 'gym');
+    expect(recent.map((r) => r.outcome)).toEqual([
+      'deload-suggested',
+      'hold',
+      'progress',
+    ]);
+  });
+
+  it('filters by location', () => {
+    appendOutcome('goblet-squat', 'gym', 'hold', NOW - 1000);
+    appendOutcome('goblet-squat', 'home', 'progress', NOW);
+    expect(getRecentOutcomes('goblet-squat', 'gym').map((r) => r.outcome)).toEqual([
+      'hold',
+    ]);
+    expect(getRecentOutcomes('goblet-squat', 'home').map((r) => r.outcome)).toEqual([
+      'progress',
+    ]);
+  });
+
+  it('caps stored outcomes at 10 per slug (rolling)', () => {
+    for (let i = 0; i < 15; i++) {
+      appendOutcome('goblet-squat', 'gym', i % 2 === 0 ? 'progress' : 'hold', NOW + i);
+    }
+    const recent = getRecentOutcomes('goblet-squat', 'gym', 20);
+    expect(recent).toHaveLength(10);
+    // Newest first; the very newest is at NOW+14 — index 14 is even → progress
+    expect(recent[0]!.at).toBe(NOW + 14);
+  });
+
+  it('respects the limit argument', () => {
+    appendOutcome('goblet-squat', 'gym', 'hold', NOW - 2000);
+    appendOutcome('goblet-squat', 'gym', 'hold', NOW - 1000);
+    appendOutcome('goblet-squat', 'gym', 'progress', NOW);
+    expect(getRecentOutcomes('goblet-squat', 'gym', 1)).toHaveLength(1);
+    expect(getRecentOutcomes('goblet-squat', 'gym', 2)).toHaveLength(2);
+  });
+
+  it('ignores malformed JSON', () => {
+    localStorage.setItem('gym:exerciseOutcomes', '{not-json');
+    expect(getRecentOutcomes('goblet-squat', 'gym')).toEqual([]);
   });
 });

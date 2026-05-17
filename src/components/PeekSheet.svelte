@@ -9,6 +9,7 @@
 
   let { exercise, onDismiss }: Props = $props();
 
+  const videoFrontHref = exercise.videoFront ? link(exercise.videoFront) : null;
   const isStubDescription = exercise.description.startsWith('TODO:');
 
   function handleBackdropClick(event: MouseEvent) {
@@ -36,6 +37,18 @@
       </p>
       <h2 class="h2">{exercise.name}</h2>
     </header>
+
+    {#if videoFrontHref}
+      <div class="asset" style="aspect-ratio: 1/1">
+        <!-- svelte-ignore a11y_media_has_caption -->
+        <video src={videoFrontHref} autoplay muted loop playsinline></video>
+      </div>
+    {:else}
+      <div class="placeholder placeholder--gif">
+        <span class="placeholder-label">{exercise.pattern}</span>
+        <span class="placeholder-note">demo</span>
+      </div>
+    {/if}
 
     <p class:list={['peek-prose', isStubDescription && 'todo']}>
       {exercise.description}

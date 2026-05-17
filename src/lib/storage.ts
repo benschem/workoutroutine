@@ -1,13 +1,22 @@
 import type { Location } from '@/data/session';
+import type { Outcome } from '@/lib/progression';
 
 const LAST_WORKED_OUT_KEY = 'gym:lastWorkedOutAt';
 const LAST_LOCATION_KEY = 'gym:lastLocation';
 const SESSION_HISTORY_KEY = 'gym:sessionHistory';
 const WORKING_WEIGHTS_KEY = 'gym:workingWeights';
+const EXERCISE_OUTCOMES_KEY = 'gym:exerciseOutcomes';
 const SESSION_HISTORY_CAP = 500;
+const OUTCOMES_PER_SLUG_CAP = 10;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 type WorkingWeightEntry = { gym?: number; home?: number };
+
+export type StoredOutcome = {
+  location: Location;
+  outcome: Outcome;
+  at: number;
+};
 
 export type SessionRecord = {
   at: number;
@@ -160,4 +169,69 @@ export function setWorkingWeight(
   } catch {
     // ignore
   }
+}
+
+function readExerciseOutcomes(): Record<string, StoredOutcome[]> {
+  const storage = getStorage();
+  if (!storage) return {};
+  const stored = storage.getItem(EXERCISE_OUTCOMES_KEY);
+  if (!stored) return {};
+  try {
+    const parsed = JSON.parse(stored);
+    if (parsed == null || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const out: Record<string, StoredOutcome[]> = {};
+    for (const [slug, list] of Object.entries(parsed)) {
+      if (!Array.isArray(list)) continue;
+      const filtered = list.filter(
+        (r): r is StoredOutcome =>
+          r != null &&
+          typeof r === 'object' &&
+          (r.location === 'gym' || r.location === 'home') &&
+          (r.outcome === 'progress' ||
+            r.outcome === 'hold' ||
+            r.outcome === 'deload-suggested') &&
+          typeof r.at === 'number'
+      );
+      if (filtered.length > 0) out[slug] = filtered;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+export function appendOutcome(
+  slug: string,
+  location: Location,
+  outcome: Outcome,
+  at: number = Date.now()
+): void {
+  const storage = getStorage();
+  if (!storage) return;
+  const all = readExerciseOutcomes();
+  const list = all[slug] ?? [];
+  list.push({ location, outcome, at });
+  const trimmed =
+    list.length > OUTCOMES_PER_SLUG_CAP
+      ? list.slice(list.length - OUTCOMES_PER_SLUG_CAP)
+      : list;
+  all[slug] = trimmed;
+  try {
+    storage.setItem(EXERCISE_OUTCOMES_KEY, JSON.stringify(all));
+  } catch {
+    // ignore
+  }
+}
+
+// Most recent first, filtered to the requested location.
+export function getRecentOutcomes(
+  slug: string,
+  location: Location,
+  limit: number = OUTCOMES_PER_SLUG_CAP
+): StoredOutcome[] {
+  const all = readExerciseOutcomes();
+  const list = all[slug] ?? [];
+  const filtered = list.filter((r) => r.location === location);
+  filtered.reverse();
+  return filtered.slice(0, limit);
 }

@@ -7,10 +7,16 @@
     type PersistedSession,
   } from '@/lib/persistence';
   import {
+    appendOutcome,
     appendSessionRecord,
     getLastLocation,
+    getRecentOutcomes,
+    getWorkingWeight,
     setLastWorkedOutAt,
+    setWorkingWeight,
   } from '@/lib/storage';
+  import { evaluate } from '@/lib/progression';
+  import { exerciseBySlug } from '@/data/session';
 
   let totalMs = $state<number | null>(null);
   let completedCount = $state(0);
@@ -31,16 +37,45 @@
     completedCount = state.completed.length;
     removedCount = persisted.removedSlugs.length;
     hasSession = true;
+    const location = getLastLocation();
     setLastWorkedOutAt(now);
     appendSessionRecord({
       at: now,
-      location: getLastLocation(),
+      location,
       durationMs: totalMs,
       completedCount,
       removedCount,
     });
+    runProgression(persisted, state.completed, location, now);
     clearActive();
   });
+
+  function runProgression(
+    persisted: PersistedSession,
+    completedSlugs: string[],
+    location: 'gym' | 'home',
+    now: number
+  ): void {
+    const actuals = persisted.actuals ?? {};
+    for (const slug of completedSlugs) {
+      const ex = exerciseBySlug[slug];
+      if (!ex || ex.block !== 'strength' || ex.reps == null) continue;
+      const currentWeight =
+        getWorkingWeight(slug, location) ?? ex.startingWeightKg;
+      const prescription = { weightKg: currentWeight, reps: ex.reps };
+      const actual = actuals[slug] ?? {};
+      const recent = getRecentOutcomes(slug, location, 2).map((o) => o.outcome);
+      const outcome = evaluate(slug, location, prescription, actual, recent);
+      if (
+        outcome === 'progress' &&
+        currentWeight != null &&
+        ex.weightIncrementKg != null
+      ) {
+        setWorkingWeight(slug, location, currentWeight + ex.weightIncrementKg);
+      }
+      appendOutcome(slug, location, outcome, now);
+    }
+  }
 
   function formatDuration(ms: number): string {
     const totalSec = Math.max(0, Math.floor(ms / 1000));

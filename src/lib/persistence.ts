@@ -11,6 +11,12 @@ import {
 const STORAGE_KEY = 'gym:activeSession';
 const STALE_AFTER_MS = 6 * 60 * 60 * 1000;
 
+export type ActualEntry = {
+  weightKg?: number;
+  reps?: number;
+  deloadDecision?: 'taken' | 'declined';
+};
+
 export type PersistedSession = {
   schemaVersion: 1;
   sessionStartedAt: number;
@@ -18,6 +24,7 @@ export type PersistedSession = {
   removedSlugs: string[];
   events: { at: number; action: PersistableAction }[];
   lastEventAt: number;
+  actuals?: Record<string, ActualEntry>;
 };
 
 function getStorage(): Storage | null {
@@ -61,9 +68,24 @@ export function createActive(
     removedSlugs,
     events: [],
     lastEventAt: nowMs,
+    actuals: {},
   };
   writeRaw(persisted);
   return persisted;
+}
+
+export function setActual(slug: string, value: Partial<ActualEntry>): void {
+  const persisted = readRaw();
+  if (!persisted) return;
+  const current = persisted.actuals?.[slug] ?? {};
+  const merged: ActualEntry = { ...current, ...value };
+  persisted.actuals = { ...(persisted.actuals ?? {}), [slug]: merged };
+  writeRaw(persisted);
+}
+
+export function readActuals(): Record<string, ActualEntry> {
+  const persisted = readRaw();
+  return persisted?.actuals ?? {};
 }
 
 export function appendEvent(
