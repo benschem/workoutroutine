@@ -1,0 +1,98 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  appendSessionRecord,
+  getSessionHistory,
+  sessionsInLastNDays,
+  type SessionRecord,
+} from '@/lib/storage';
+
+beforeEach(() => {
+  const store = new Map<string, string>();
+  (globalThis as { localStorage: Storage }).localStorage = {
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      store.set(key, value);
+    },
+    removeItem: (key: string) => {
+      store.delete(key);
+    },
+    clear: () => store.clear(),
+    key: (index: number) => Array.from(store.keys())[index] ?? null,
+    get length() {
+      return store.size;
+    },
+  } as Storage;
+});
+
+const NOW = 1_700_000_000_000;
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+function record(overrides: Partial<SessionRecord> = {}): SessionRecord {
+  return {
+    at: NOW,
+    location: 'gym',
+    durationMs: 24 * 60 * 1000,
+    completedCount: 5,
+    removedCount: 0,
+    ...overrides,
+  };
+}
+
+describe('session history', () => {
+  it('getSessionHistory returns [] when none stored', () => {
+    expect(getSessionHistory()).toEqual([]);
+  });
+
+  it('appendSessionRecord persists across reads', () => {
+    appendSessionRecord(record({ at: NOW - MS_PER_DAY }));
+    appendSessionRecord(record({ at: NOW, location: 'home' }));
+    const all = getSessionHistory();
+    expect(all).toHaveLength(2);
+    expect(all[0]!.location).toBe('gym');
+    expect(all[1]!.location).toBe('home');
+  });
+
+  it('caps stored history at 500 entries (rolling)', () => {
+    for (let i = 0; i < 510; i++) {
+      appendSessionRecord(record({ at: NOW + i, completedCount: i }));
+    }
+    const all = getSessionHistory();
+    expect(all).toHaveLength(500);
+    // Oldest 10 dropped — the first remaining entry should be the 11th appended.
+    expect(all[0]!.completedCount).toBe(10);
+    expect(all[499]!.completedCount).toBe(509);
+  });
+
+  it('sessionsInLastNDays filters by cutoff', () => {
+    appendSessionRecord(record({ at: NOW - 40 * MS_PER_DAY }));
+    appendSessionRecord(record({ at: NOW - 10 * MS_PER_DAY }));
+    appendSessionRecord(record({ at: NOW - 1 * MS_PER_DAY }));
+
+    const last30 = sessionsInLastNDays(30, NOW);
+    expect(last30).toHaveLength(2);
+
+    const last7 = sessionsInLastNDays(7, NOW);
+    expect(last7).toHaveLength(1);
+
+    const last100 = sessionsInLastNDays(100, NOW);
+    expect(last100).toHaveLength(3);
+  });
+
+  it('ignores malformed JSON in storage', () => {
+    localStorage.setItem('gym:sessionHistory', '{not-json');
+    expect(getSessionHistory()).toEqual([]);
+  });
+
+  it('drops entries with malformed shape', () => {
+    localStorage.setItem(
+      'gym:sessionHistory',
+      JSON.stringify([
+        { at: NOW, location: 'gym', durationMs: 1, completedCount: 1, removedCount: 0 },
+        { at: 'no', location: 'gym' },
+        { location: 'mars', at: NOW },
+      ])
+    );
+    const all = getSessionHistory();
+    expect(all).toHaveLength(1);
+  });
+});

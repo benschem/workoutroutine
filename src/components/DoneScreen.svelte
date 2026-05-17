@@ -6,7 +6,11 @@
     computeEffectiveDuration,
     type PersistedSession,
   } from '@/lib/persistence';
-  import { setLastWorkedOutAt } from '@/lib/storage';
+  import {
+    appendSessionRecord,
+    getLastLocation,
+    setLastWorkedOutAt,
+  } from '@/lib/storage';
 
   let totalMs = $state<number | null>(null);
   let completedCount = $state(0);
@@ -28,6 +32,13 @@
     removedCount = persisted.removedSlugs.length;
     hasSession = true;
     setLastWorkedOutAt(now);
+    appendSessionRecord({
+      at: now,
+      location: getLastLocation(),
+      durationMs: totalMs,
+      completedCount,
+      removedCount,
+    });
     clearActive();
   });
 
