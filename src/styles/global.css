@@ -1,0 +1,465 @@
+:root {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --bg: #0a0a0c;
+  --surface: #14141a;
+  --surface-2: #1d1d25;
+  --border: #2a2a33;
+  --border-strong: #3a3a45;
+
+  /* Text */
+  --fg: #fafafa;
+  --muted: #8c8c97;
+  --dim: #56565f;
+
+  /* Phase accents — encode state at a glance */
+  --accent: #ff5a3c;
+  --accent-work: #ff5a3c;
+  --accent-rest: #5cc8ff;
+  --accent-warn: #ffb83c;
+  --danger: #ff4060;
+
+  /* Type */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas,
+    monospace;
+
+  /* Geometry */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --tap-min: 64px;
+
+  /* Layout */
+  --app-max: 640px;
+  --app-pad-x: 20px;
+  --app-pad-top: 28px;
+  --app-pad-bottom: 28px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  min-height: 100svh;
+  min-height: 100dvh;
+  overscroll-behavior-y: none;
+  text-rendering: optimizeLegibility;
+}
+
+button {
+  font-family: inherit;
+  font-weight: 600;
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+ul,
+ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+p {
+  margin: 0;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+/* ---- App shell ---- */
+
+.app {
+  min-height: 100svh;
+  min-height: 100dvh;
+  padding: var(--app-pad-top) var(--app-pad-x) var(--app-pad-bottom);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: var(--app-max);
+  margin: 0 auto;
+  width: 100%;
+}
+
+.app--center {
+  justify-content: center;
+}
+
+/* ---- Type scale + utilities ---- */
+
+.display {
+  font-size: clamp(4.5rem, 22vw, 7rem);
+  font-weight: 900;
+  letter-spacing: -0.045em;
+  line-height: 0.85;
+}
+
+.h1 {
+  font-size: clamp(2rem, 7.5vw, 2.75rem);
+  font-weight: 900;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+}
+
+.h2 {
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.h3 {
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.dim {
+  color: var(--dim);
+}
+
+.label {
+  font-size: 0.72rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.label--mono {
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.pattern-badge {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.block-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 700;
+  margin: 22px 0 10px;
+  padding-left: 4px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.block-label::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.divider {
+  height: 1px;
+  background: var(--border);
+  margin: 8px 0;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stack--tight {
+  gap: 6px;
+}
+
+.row-inline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.fill {
+  flex: 1;
+}
+
+.mt-auto {
+  margin-top: auto;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+/* ---- Buttons ---- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--tap-min);
+  padding: 18px 24px;
+  border-radius: var(--radius-md);
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  background: var(--surface);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  width: 100%;
+  transition: background 120ms ease, transform 80ms ease,
+    border-color 120ms ease;
+  text-align: center;
+}
+.btn:active {
+  transform: scale(0.985);
+}
+.btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.btn--primary {
+  background: var(--accent);
+  color: #0a0a0c;
+  border-color: var(--accent);
+  font-weight: 900;
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+.btn--primary:active {
+  background: #ff7257;
+}
+
+.btn--ghost {
+  background: transparent;
+  border-color: var(--border);
+}
+
+.btn--danger {
+  color: var(--danger);
+  border-color: var(--border);
+}
+
+.btn--xl {
+  min-height: 84px;
+  font-size: 1.5rem;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+}
+
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.btn-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.linkish {
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.linkish:active {
+  color: var(--fg);
+}
+
+/* ---- iOS install hint ---- */
+
+.ios-hint {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+.ios-hint strong {
+  color: var(--fg);
+  font-weight: 700;
+}
+.ios-hint-text {
+  flex: 1;
+  min-width: 0;
+}
+.ios-hint-dismiss {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 1.4rem;
+  line-height: 1;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  flex: 0 0 auto;
+}
+
+/* ---- Placeholder (asset-not-yet-supplied) ---- */
+
+.asset {
+  width: 100%;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.asset img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.placeholder {
+  width: 100%;
+  background: linear-gradient(
+    135deg,
+    var(--surface) 0%,
+    var(--surface-2) 100%
+  );
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--muted);
+  padding: 24px;
+  position: relative;
+  overflow: hidden;
+}
+.placeholder::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0,
+    transparent 14px,
+    rgba(255, 255, 255, 0.015) 14px,
+    rgba(255, 255, 255, 0.015) 15px
+  );
+  pointer-events: none;
+}
+.placeholder--photo {
+  aspect-ratio: 16 / 9;
+}
+.placeholder--gif {
+  aspect-ratio: 1 / 1;
+}
+.placeholder-label {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: center;
+}
+.placeholder-note {
+  font-size: 0.7rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+/* ---- TODO callout (stub content marker) ---- */
+
+.todo {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--accent-warn);
+  letter-spacing: 0.04em;
+}
+.todo::before {
+  content: "// ";
+  color: var(--dim);
+}
+
+/* ---- Phase color helpers (used in Part 3, defined here for shared tokens) ---- */
+
+.phase-work {
+  --phase: var(--accent-work);
+}
+.phase-rest {
+  --phase: var(--accent-rest);
+}
+.phase-warn {
+  --phase: var(--accent-warn);
+}

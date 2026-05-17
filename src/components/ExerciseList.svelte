@@ -1,0 +1,353 @@
+<script lang="ts">
+  import type { QueueEntry } from '@/lib/queue';
+  import { exerciseBySlug } from '@/data/session';
+  import { link } from '@/lib/link';
+
+  type Props = {
+    queue: QueueEntry[];
+    mode?: 'readonly' | 'editable';
+    onReorder?: (fromIndex: number, toIndex: number) => void;
+    onRemove?: (slug: string) => void;
+  };
+
+  let { queue, mode = 'readonly', onReorder, onRemove }: Props = $props();
+
+  const LONG_PRESS_MS = 350;
+  const MOVE_CANCEL_PX = 10;
+
+  let draggingSlug = $state<string | null>(null);
+  let dragOffsetY = $state(0);
+
+  let pressTimer: ReturnType<typeof setTimeout> | null = null;
+  let pressStartX = 0;
+  let pressStartY = 0;
+  let pressTarget: HTMLElement | null = null;
+  let pressPointerId: number | null = null;
+
+  const rowEls = new Map<string, HTMLElement>();
+
+  function registerRow(node: HTMLElement, slug: string) {
+    rowEls.set(slug, node);
+    return {
+      destroy() {
+        rowEls.delete(slug);
+      },
+    };
+  }
+
+  function cancelPress() {
+    if (pressTimer !== null) {
+      clearTimeout(pressTimer);
+      pressTimer = null;
+    }
+    pressTarget = null;
+    pressPointerId = null;
+  }
+
+  function endDrag() {
+    if (draggingSlug !== null) {
+      document.body.style.overflow = '';
+    }
+    draggingSlug = null;
+    dragOffsetY = 0;
+    cancelPress();
+  }
+
+  function handlePointerDown(event: PointerEvent, slug: string) {
+    if (mode !== 'editable') return;
+    if ((event.target as HTMLElement).closest('[data-no-drag]')) return;
+    if (event.button !== undefined && event.button !== 0) return;
+    pressStartX = event.clientX;
+    pressStartY = event.clientY;
+    pressTarget = event.currentTarget as HTMLElement;
+    pressPointerId = event.pointerId;
+    const targetForCapture = pressTarget;
+    const pointerIdForCapture = pressPointerId;
+    pressTimer = setTimeout(() => {
+      pressTimer = null;
+      if (targetForCapture && pointerIdForCapture !== null) {
+        draggingSlug = slug;
+        dragOffsetY = 0;
+        try {
+          targetForCapture.setPointerCapture(pointerIdForCapture);
+        } catch {
+          // capture can fail if pointer already gone; ignore.
+        }
+        document.body.style.overflow = 'hidden';
+        navigator.vibrate?.(15);
+      }
+    }, LONG_PRESS_MS);
+  }
+
+  function handlePointerMove(event: PointerEvent) {
+    if (mode !== 'editable') return;
+
+    if (draggingSlug === null) {
+      if (pressTimer !== null) {
+        if (
+          Math.abs(event.clientY - pressStartY) > MOVE_CANCEL_PX ||
+          Math.abs(event.clientX - pressStartX) > MOVE_CANCEL_PX
+        ) {
+          cancelPress();
+        }
+      }
+      return;
+    }
+
+    if (event.cancelable) event.preventDefault();
+
+    const draggedIndex = queue.findIndex((q) => q.slug === draggingSlug);
+    if (draggedIndex < 0) return;
+    const draggedBlock = queue[draggedIndex]!.block;
+
+    let targetIndex = draggedIndex;
+    for (let i = 0; i < queue.length; i++) {
+      if (queue[i]!.block !== draggedBlock) continue;
+      const el = rowEls.get(queue[i]!.slug);
+      if (!el) continue;
+      const rect = el.getBoundingClientRect();
+      const midpoint = rect.top + rect.height / 2;
+      if (event.clientY < midpoint) {
+        targetIndex = i;
+        break;
+      }
+      targetIndex = i;
+    }
+
+    if (targetIndex !== draggedIndex) {
+      onReorder?.(draggedIndex, targetIndex);
+    }
+
+    const draggedEl = rowEls.get(draggingSlug);
+    if (draggedEl) {
+      const rect = draggedEl.getBoundingClientRect();
+      const centerY = rect.top + rect.height / 2;
+      dragOffsetY = event.clientY - centerY;
+    }
+  }
+
+  function handlePointerEnd() {
+    endDrag();
+  }
+</script>
+
+<svelte:window
+  onpointermove={handlePointerMove}
+  onpointerup={handlePointerEnd}
+  onpointercancel={handlePointerEnd}
+/>
+
+<div
+  class="exercise-list"
+  class:editable={mode === 'editable'}
+  class:has-drag={draggingSlug !== null}
+>
+  {#each queue as entry, i (entry.slug)}
+    {@const exercise = exerciseBySlug[entry.slug]}
+    {@const isBlockBoundary = i === 0 || queue[i - 1]!.block !== entry.block}
+    {#if isBlockBoundary}
+      <h2 class="block-label">{entry.block}</h2>
+    {/if}
+
+    {#if mode === 'editable'}
+      <div
+        class="row editable-row"
+        class:dragging={draggingSlug === entry.slug}
+        style={draggingSlug === entry.slug
+          ? `transform: translateY(${dragOffsetY}px) scale(1.02);`
+          : ''}
+        use:registerRow={entry.slug}
+        onpointerdown={(e) => handlePointerDown(e, entry.slug)}
+      >
+        <span class="drag-handle" aria-hidden="true">
+          <svg viewBox="0 0 14 14" width="14" height="14"
+            ><circle cx="3" cy="3" r="1.3" fill="currentColor" /><circle
+              cx="11"
+              cy="3"
+              r="1.3"
+              fill="currentColor"
+            /><circle cx="3" cy="7" r="1.3" fill="currentColor" /><circle
+              cx="11"
+              cy="7"
+              r="1.3"
+              fill="currentColor"
+            /><circle cx="3" cy="11" r="1.3" fill="currentColor" /><circle
+              cx="11"
+              cy="11"
+              r="1.3"
+              fill="currentColor"
+            /></svg
+          >
+        </span>
+        <div class="row-text">
+          <span class="row-name">{exercise?.name ?? entry.slug}</span>
+          <span class="pattern-badge">{exercise?.pattern}</span>
+        </div>
+        <button
+          class="remove-btn"
+          data-no-drag
+          aria-label={`Remove ${exercise?.name ?? entry.slug}`}
+          onclick={() => onRemove?.(entry.slug)}
+          type="button"
+        >
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+            <path
+              d="M4 4l8 8M12 4l-8 8"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            />
+          </svg>
+        </button>
+      </div>
+    {:else}
+      <a
+        class="row readonly-row"
+        href={link(`exercise/${entry.slug}`)}
+        use:registerRow={entry.slug}
+      >
+        <div class="row-text">
+          <span class="row-name">{exercise?.name ?? entry.slug}</span>
+          <span class="pattern-badge">{exercise?.pattern}</span>
+        </div>
+        <span class="row-chevron" aria-hidden="true">›</span>
+      </a>
+    {/if}
+  {/each}
+
+  {#if queue.length === 0}
+    <div class="empty">Nothing left to do today.</div>
+  {/if}
+</div>
+
+<style>
+  .exercise-list {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .block-label {
+    font-size: 0.72rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 700;
+    margin: 22px 0 10px;
+    padding-left: 4px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .block-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+  .block-label:first-child {
+    margin-top: 4px;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 14px;
+    min-height: var(--tap-min);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    margin-bottom: 6px;
+    transition: background 120ms ease, border-color 120ms ease;
+  }
+  .row:last-child {
+    margin-bottom: 0;
+  }
+
+  .readonly-row:active {
+    background: var(--surface-2);
+  }
+
+  .editable-row {
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .editable-row.dragging {
+    background: var(--surface-2);
+    border-color: var(--accent);
+    box-shadow: 0 16px 32px rgba(0, 0, 0, 0.5),
+      0 0 0 1px var(--accent) inset;
+    touch-action: none;
+    position: relative;
+    z-index: 10;
+    transition: none;
+  }
+  .has-drag .row:not(.dragging) {
+    transition: transform 220ms ease;
+  }
+
+  .drag-handle {
+    color: var(--dim);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    flex: 0 0 auto;
+  }
+
+  .row-text {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  .row-name {
+    font-size: 1.0625rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--fg);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .row-chevron {
+    color: var(--dim);
+    font-size: 1.5rem;
+    font-weight: 300;
+    line-height: 1;
+    flex: 0 0 auto;
+    padding-right: 4px;
+  }
+
+  .remove-btn {
+    color: var(--muted);
+    width: 44px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: transparent;
+    transition: color 120ms ease, border-color 120ms ease, background 120ms ease;
+    flex: 0 0 auto;
+  }
+  .remove-btn:active {
+    color: var(--danger);
+    border-color: var(--danger);
+    background: rgba(255, 64, 96, 0.12);
+  }
+
+  .empty {
+    color: var(--muted);
+    text-align: center;
+    padding: 24px;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius-md);
+    font-size: 0.95rem;
+  }
+</style>
