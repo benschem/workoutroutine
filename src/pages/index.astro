@@ -73,13 +73,13 @@ const startHref = link('tweak');
     }
     const days = daysSince(lastMs);
     if (days <= 0) {
-      headlineEl.textContent = 'TODAY.';
-      subEl.textContent = 'already done — rest up.';
+      headlineEl.textContent = 'Done.';
+      subEl.textContent = 'You worked out already today. Rest up.';
     } else {
       headlineEl.textContent = String(days);
       subEl.textContent = days === 1
-        ? 'day since last session.'
-        : 'days since last session.';
+        ? 'day since last workout.'
+        : 'days since last workout.';
     }
   }
 

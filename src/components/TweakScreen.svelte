@@ -73,10 +73,6 @@
     </button>
   </div>
 
-  <p class="tweak-hint label">
-    Long-press a row to drag · × to remove · strength stays before mobility
-  </p>
-
   <button
     class="btn btn--primary btn--xl tweak-go"
     type="button"
@@ -103,12 +99,6 @@
     min-height: 56px;
     font-size: 1rem;
     padding: var(--space-2) var(--space-3);
-  }
-  .tweak-hint {
-    text-align: center;
-    padding: 4px 8px;
-    line-height: 1.6;
-    letter-spacing: 0.18em;
   }
   .tweak-go {
     margin-top: var(--space-1);
