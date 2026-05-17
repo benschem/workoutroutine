@@ -55,7 +55,7 @@
 
     {#if exercise.tips.length > 0}
       <section class="peek-section">
-        <h3 class="label">Tips</h3>
+        <h3 class="label-section">Tips</h3>
         <ul class="bullets">
           {#each exercise.tips as tip}
             <li class:list={['bullet', tip.startsWith('TODO:') && 'todo']}>{tip}</li>
@@ -66,7 +66,7 @@
 
     {#if exercise.thingsToAvoid.length > 0}
       <section class="peek-section">
-        <h3 class="label">Avoid</h3>
+        <h3 class="label-section">Avoid</h3>
         <ul class="bullets">
           {#each exercise.thingsToAvoid as item}
             <li class:list={['bullet', item.startsWith('TODO:') && 'todo']}>{item}</li>

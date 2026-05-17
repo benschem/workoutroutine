@@ -29,7 +29,7 @@ const startHref = link('tweak');
     </aside>
 
     <header class="home-header">
-      <p class="label" id="today-date">&nbsp;</p>
+      <p class="meta-line date-line" id="today-date">&nbsp;</p>
       <div class="hero">
         <p class="display hero-headline" id="hero-headline">LET&rsquo;S GO.</p>
         <p class="muted hero-sub" id="hero-sub">first session.</p>
@@ -57,14 +57,11 @@ const startHref = link('tweak');
   function renderDate() {
     if (!todayEl) return;
     const now = new Date();
-    const weekday = now
-      .toLocaleDateString(undefined, { weekday: 'short' })
-      .toUpperCase();
-    const month = now
-      .toLocaleDateString(undefined, { month: 'short' })
-      .toUpperCase();
+    const weekday = now.toLocaleDateString(undefined, { weekday: 'short' });
+    const month = now.toLocaleDateString(undefined, { month: 'short' });
     const day = now.getDate();
-    todayEl.textContent = `${weekday} · ${month} ${day}`;
+    todayEl.innerHTML =
+      `${weekday} <strong class="date-day">${day}</strong> ${month}`;
   }
 
   function renderHero() {
@@ -123,6 +120,13 @@ const startHref = link('tweak');
   }
   .home-header {
     padding: 4px 0 0;
+  }
+  .date-line {
+    color: var(--muted);
+  }
+  .date-line :global(.date-day) {
+    color: var(--fg);
+    font-weight: 800;
   }
   .hero {
     margin-top: var(--space-2);

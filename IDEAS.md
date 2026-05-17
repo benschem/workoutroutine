@@ -15,16 +15,6 @@ Each session below is atomic — pick one up, ship it, stop. Sessions are ordere
 
 ---
 
-## Session 2 — Hierarchy & navigation conventions
-
-Typographic and navigation rules that apply across all screens.
-
-- Define a real label scale — split the single `.label` into 2–3 tiers (section header / micro label / meta line) so they don't all read identically
-- Section header labels collapse fix on show page — About / Tips / Avoid become a proper section-header tier rather than `<h2 class="label">`
-- Block-label trailing hairline (the `::after` line on STRENGTH/MOBILITY) — decide: extend to all section dividers so the line means "section", or drop entirely
-- Index date line treatment — pick a style that doesn't echo block-label uppercase (e.g. day number bolder, regular case)
-- Back-affordance convention — settle one rule across screens (linkish "← Back" on show & tweak, pill "✕ End" on timer, nothing on resume/done is inconsistent today)
-
 ## Session 3 — Index & Tweak chrome
 
 The shared `ExerciseList` drives both — tighten once, both screens get it.

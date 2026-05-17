@@ -194,12 +194,48 @@ svg {
   color: var(--dim);
 }
 
+/* Label hierarchy — three tiers, used consistently across screens.
+   - .label-section : section divider (STRENGTH / ABOUT / TIPS / AVOID).
+                      Heaviest, with a trailing hairline that means "a new
+                      section starts here." Use on <h2>/<h3>.
+   - .label         : micro caption above a value (Total / Done / In progress
+                      / Last phase). Small all-caps. Use on <p> or <span>.
+   - .meta-line     : body-case meta text (dates, instruction hints, timestamps).
+                      NOT uppercase. Carries the role .label used to overload. */
+
+.label-section {
+  font-size: 0.8rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 800;
+  margin: 0;
+  padding-left: 2px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.label-section::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
 .label {
   font-size: 0.72rem;
   letter-spacing: 0.28em;
   text-transform: uppercase;
   color: var(--muted);
   font-weight: 700;
+}
+
+.meta-line {
+  font-size: 0.9rem;
+  color: var(--muted);
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.4;
 }
 
 .pattern-badge {
@@ -213,25 +249,6 @@ svg {
   border: 1px solid var(--border);
   border-radius: var(--radius-chip);
   white-space: nowrap;
-}
-
-.block-label {
-  font-size: 0.72rem;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  color: var(--muted);
-  font-weight: 700;
-  margin: var(--space-3) 0 var(--space-2);
-  padding-left: 4px;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-.block-label::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--border);
 }
 
 .divider {
@@ -349,6 +366,14 @@ svg {
   grid-template-columns: 1fr 1fr;
   gap: var(--space-2);
 }
+
+/* Back-affordance convention — one rule across screens.
+   - Forward-flow screens (show, tweak): top-left `← Back` in .linkish
+     (subtle, returns to the obvious parent).
+   - Session-active screen (timer): top-right `✕ End` pill — destructive exit,
+     not a back. Shape (pill, ✕, danger on confirm) signals "you're leaving".
+   - Terminal-choice screens (resume, done): no top affordance — the screen IS
+     the choice. The exit lives in the bottom action (Discard / Back to home). */
 
 .linkish {
   color: var(--muted);

@@ -146,7 +146,7 @@
     {@const exercise = exerciseBySlug[entry.slug]}
     {@const isBlockBoundary = i === 0 || queue[i - 1]!.block !== entry.block}
     {#if isBlockBoundary}
-      <h2 class="block-label">{entry.block}</h2>
+      <h2 class="label-section block-heading">{entry.block}</h2>
     {/if}
 
     {#if mode === 'editable'}
@@ -227,25 +227,12 @@
     width: 100%;
   }
 
-  .block-label {
-    font-size: 0.72rem;
-    letter-spacing: 0.3em;
-    text-transform: uppercase;
-    color: var(--muted);
-    font-weight: 700;
+  /* Block heading spacing — typography lives on .label-section in global.css;
+     this only sets the inter-block rhythm specific to the exercise list. */
+  .block-heading {
     margin: var(--space-3) 0 var(--space-2);
-    padding-left: 4px;
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
   }
-  .block-label::after {
-    content: '';
-    flex: 1;
-    height: 1px;
-    background: var(--border);
-  }
-  .block-label:first-child {
+  .block-heading:first-child {
     margin-top: 4px;
   }
 

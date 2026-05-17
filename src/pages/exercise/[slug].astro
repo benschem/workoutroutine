@@ -76,7 +76,7 @@ const gifHref = exercise.gif ? link(exercise.gif) : null;
     </div>
 
     <section class="show-section">
-      <h2 class="label">About</h2>
+      <h2 class="label-section">About</h2>
       <p class:list={["show-prose", isStubDescription && 'todo']}>
         {exercise.description}
       </p>
@@ -84,7 +84,7 @@ const gifHref = exercise.gif ? link(exercise.gif) : null;
 
     {exercise.tips.length > 0 && (
       <section class="show-section">
-        <h2 class="label">Tips</h2>
+        <h2 class="label-section">Tips</h2>
         <ul class="bullets">
           {exercise.tips.map((tip) => (
             <li class:list={["bullet", tip.startsWith('TODO:') && 'todo']}>{tip}</li>
@@ -95,7 +95,7 @@ const gifHref = exercise.gif ? link(exercise.gif) : null;
 
     {exercise.thingsToAvoid.length > 0 && (
       <section class="show-section">
-        <h2 class="label">Avoid</h2>
+        <h2 class="label-section">Avoid</h2>
         <ul class="bullets">
           {exercise.thingsToAvoid.map((avoid) => (
             <li class:list={["bullet", avoid.startsWith('TODO:') && 'todo']}>{avoid}</li>
