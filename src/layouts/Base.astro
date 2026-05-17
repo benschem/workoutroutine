@@ -33,5 +33,12 @@ const { title = 'Gym', bodyClass } = Astro.props;
   </head>
   <body class={bodyClass}>
     <slot />
+    <script>
+      // Register the service worker. `registerType: 'prompt'` means an update
+      // won't auto-swap; the waiting SW takes over on the next cold open, which
+      // is naturally between gym sessions.
+      import { registerSW } from 'virtual:pwa-register';
+      registerSW({ immediate: true });
+    </script>
   </body>
 </html>

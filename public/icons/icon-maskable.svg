@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Maskable: full-bleed background; glyph fits inside the centered 80% safe zone. -->
+  <rect width="512" height="512" fill="#0a0a0c"/>
+  <g transform="translate(256 256)" fill="#ff5a3c">
+    <rect x="-110" y="-9" width="220" height="18" rx="2"/>
+    <rect x="-124" y="-22" width="14" height="44" rx="2"/>
+    <rect x="110" y="-22" width="14" height="44" rx="2"/>
+    <rect x="-146" y="-42" width="22" height="84" rx="3"/>
+    <rect x="124" y="-42" width="22" height="84" rx="3"/>
+    <rect x="-168" y="-60" width="16" height="120" rx="3"/>
+    <rect x="152" y="-60" width="16" height="120" rx="3"/>
+  </g>
+</svg>
