@@ -225,10 +225,20 @@ export function reduce(state: State, action: Action, nowMs: number): State {
             nowMs,
           );
         }
+        // First set of exercise: cross the boundary backwards.
+        if (phase.queueIndex > 0) {
+          return enterPhase(
+            state,
+            { kind: 'restBetweenExercises', queueIndex: phase.queueIndex },
+            session.restBetweenExercisesSeconds[currentExercise.block] * 1000,
+            nowMs,
+          );
+        }
+        // First exercise's first set: fall back to getReady.
         return enterPhase(
           state,
-          phase,
-          currentExercise.workSeconds * 1000,
+          { kind: 'getReady' },
+          session.getReadySeconds * 1000,
           nowMs,
         );
       }
@@ -247,12 +257,26 @@ export function reduce(state: State, action: Action, nowMs: number): State {
         );
       }
       if (phase.kind === 'restBetweenExercises') {
-        const upcomingExercise =
-          exerciseBySlug[state.queue[phase.queueIndex]!.slug]!;
+        const prevIndex = phase.queueIndex - 1;
+        if (prevIndex >= 0) {
+          const prevExercise =
+            exerciseBySlug[state.queue[prevIndex]!.slug]!;
+          return enterPhase(
+            state,
+            {
+              kind: 'work',
+              queueIndex: prevIndex,
+              setNumber: prevExercise.sets,
+            },
+            prevExercise.workSeconds * 1000,
+            nowMs,
+          );
+        }
+        // Edge case (Blocked on the very first exercise): no prior exercise.
         return enterPhase(
           state,
-          phase,
-          session.restBetweenExercisesSeconds[upcomingExercise.block] * 1000,
+          { kind: 'getReady' },
+          session.getReadySeconds * 1000,
           nowMs,
         );
       }

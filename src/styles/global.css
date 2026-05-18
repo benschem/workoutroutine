@@ -14,15 +14,6 @@
   font-display: block;
 }
 
-@font-face {
-  font-family: 'Big Shoulders Display';
-  src: url('../fonts/BigShouldersDisplay-Variable.woff2')
-    format('woff2-variations');
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: block;
-}
-
 :root {
   color-scheme: dark;
 
@@ -53,9 +44,6 @@
     'Helvetica Neue', Arial, sans-serif;
   --font-mono:
     'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --font-display:
-    'Big Shoulders Display', 'Space Grotesk', -apple-system, BlinkMacSystemFont,
-    system-ui, sans-serif;
 
   /* Spacing scale */
   --space-1: 6px;

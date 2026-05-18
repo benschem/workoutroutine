@@ -66,6 +66,8 @@
   let listenersAttached = false;
   let finishing = false;
   let countdownEl: HTMLElement | null = null;
+  let flashing = $state(false);
+  let flashTimeout: ReturnType<typeof setTimeout> | null = null;
 
   // ---------------- Lifecycle ----------------
 
@@ -97,7 +99,7 @@
       startTimer();
     } else {
       canResume = true;
-      promptPhaseText = phaseLabel(machineState.phase);
+      promptPhaseText = phaseLabel(machineState);
       const ex = displayedExercise(machineState);
       promptExerciseName = ex?.name ?? null;
       promptTimeText = formatMs(Math.max(0, msLeft(machineState, Date.now())));
@@ -112,21 +114,28 @@
       clearTimeout(endConfirmTimeout);
       endConfirmTimeout = null;
     }
+    if (flashTimeout !== null) {
+      clearTimeout(flashTimeout);
+      flashTimeout = null;
+    }
     void releaseWakeLock();
   });
 
   // ---------------- Display helpers ----------------
 
-  function phaseLabel(phase: Phase): string {
+  function phaseLabel(s: State): string {
+    const phase = s.phase;
     switch (phase.kind) {
       case 'getReady':
         return 'GET READY';
-      case 'work':
-        return 'WORK';
+      case 'work': {
+        const ex = displayedExercise(s);
+        return ex ? `SET ${phase.setNumber}/${ex.sets}` : 'WORK';
+      }
       case 'restBetweenSets':
         return 'REST';
       case 'restBetweenExercises':
-        return 'NEXT UP';
+        return 'REST';
       case 'done':
         return 'DONE';
     }
@@ -163,53 +172,68 @@
     return null;
   }
 
+  // The dots row is a per-exercise timeline. Each set is encoded as two dots:
+  // a leading rest dot then a work dot. So a 3-set exercise renders 6 dots
+  // (rest, work, rest, work, rest, work). The "rest" before set 1 corresponds
+  // to getReady (first exercise) or restBetweenExercises (subsequent).
+  type DotKind = 'rest' | 'work';
+  type DotState = 'done' | 'active' | 'upcoming';
+  type DotInfo = { kind: DotKind; state: DotState };
   type DotsInfo = {
-    total: number;
-    completedCount: number;
-    activeIndex: number | null;
+    dots: DotInfo[];
+    setsTotal: number;
   };
 
   function setDotsInfo(s: State): DotsInfo | null {
     const ex = displayedExercise(s);
     if (!ex) return null;
-    const { phase } = s;
-    if (phase.kind === 'getReady') {
-      return { total: ex.sets, completedCount: 0, activeIndex: null };
+    const phase = s.phase;
+    let activeIndex: number;
+    if (phase.kind === 'getReady' || phase.kind === 'restBetweenExercises') {
+      activeIndex = 0;
+    } else if (phase.kind === 'work') {
+      activeIndex = 2 * (phase.setNumber - 1) + 1;
+    } else if (phase.kind === 'restBetweenSets') {
+      activeIndex = 2 * phase.setNumber;
+    } else {
+      return null;
     }
-    if (phase.kind === 'work') {
-      return {
-        total: ex.sets,
-        completedCount: phase.setNumber - 1,
-        activeIndex: phase.setNumber - 1,
-      };
+    const total = 2 * ex.sets;
+    const dots: DotInfo[] = [];
+    for (let i = 0; i < total; i++) {
+      const kind: DotKind = i % 2 === 0 ? 'rest' : 'work';
+      const state: DotState =
+        i < activeIndex ? 'done' : i === activeIndex ? 'active' : 'upcoming';
+      dots.push({ kind, state });
     }
-    if (phase.kind === 'restBetweenSets') {
-      return {
-        total: ex.sets,
-        completedCount: phase.setNumber,
-        activeIndex: null,
-      };
-    }
-    if (phase.kind === 'restBetweenExercises') {
-      return { total: ex.sets, completedCount: 0, activeIndex: null };
-    }
-    return null;
+    return { dots, setsTotal: ex.sets };
   }
 
   function setDotsLabel(info: DotsInfo, s: State): string {
     const { phase } = s;
     if (phase.kind === 'work') {
-      return `Set ${phase.setNumber} of ${info.total} in progress`;
+      return `Set ${phase.setNumber} of ${info.setsTotal} in progress`;
     }
     if (phase.kind === 'restBetweenSets') {
-      return `Set ${phase.setNumber} of ${info.total} complete`;
+      return `Resting before set ${phase.setNumber + 1} of ${info.setsTotal}`;
     }
-    return `${info.total} sets ahead`;
+    if (phase.kind === 'restBetweenExercises') {
+      return `Resting before next exercise (${info.setsTotal} sets)`;
+    }
+    if (phase.kind === 'getReady') {
+      return `Get ready — ${info.setsTotal} sets`;
+    }
+    return '';
   }
 
   function nextExerciseName(s: State): string | null {
     const { phase, queue } = s;
-    if (phase.kind !== 'restBetweenSets') return null;
+    // Only surface during the final work set of an exercise — a peek that
+    // we're about to transition. Hidden during between-set rests and during
+    // the rest leading into the next exercise (that screen IS the preview).
+    if (phase.kind !== 'work') return null;
+    const ex = exerciseBySlug[queue[phase.queueIndex]!.slug];
+    if (!ex || phase.setNumber !== ex.sets) return null;
     const next = queue[phase.queueIndex + 1];
     if (!next) return null;
     return exerciseBySlug[next.slug]?.name ?? null;
@@ -218,23 +242,68 @@
   function repsText(s: State): string | null {
     const ex = displayedExercise(s);
     if (!ex) return null;
-    if (s.phase.kind === 'work') {
-      if (ex.block === 'strength' && ex.reps !== undefined) {
-        return `${ex.reps} reps`;
-      }
-      return 'hold';
+    if (
+      s.phase.kind !== 'getReady' &&
+      s.phase.kind !== 'work' &&
+      s.phase.kind !== 'restBetweenSets' &&
+      s.phase.kind !== 'restBetweenExercises'
+    ) {
+      return null;
     }
-    return null;
+    if (ex.block === 'strength' && ex.reps !== undefined) {
+      return `${ex.reps} reps`;
+    }
+    return 'hold';
   }
 
   function weightText(s: State): string | null {
     const ex = displayedExercise(s);
     if (!ex || ex.block !== 'strength') return null;
-    if (s.phase.kind !== 'work') return null;
+    if (
+      s.phase.kind !== 'getReady' &&
+      s.phase.kind !== 'work' &&
+      s.phase.kind !== 'restBetweenSets' &&
+      s.phase.kind !== 'restBetweenExercises'
+    ) {
+      return null;
+    }
     const location = getLastLocation();
     const kg = getWorkingWeight(ex.slug, location) ?? ex.startingWeightKg;
     if (kg == null) return null;
     return `${kg} kg`;
+  }
+
+  function sessionProgressInfo(
+    s: State,
+  ): { total: number; currentIndex: number; allDone: boolean } | null {
+    const total = s.queue.length;
+    if (total === 0) return null;
+    const { phase } = s;
+    if (phase.kind === 'getReady') {
+      return { total, currentIndex: 0, allDone: false };
+    }
+    if (
+      phase.kind === 'work' ||
+      phase.kind === 'restBetweenSets' ||
+      phase.kind === 'restBetweenExercises'
+    ) {
+      return { total, currentIndex: phase.queueIndex, allDone: false };
+    }
+    return { total, currentIndex: total, allDone: true };
+  }
+
+  function rightSkipLabel(s: State): string {
+    switch (s.phase.kind) {
+      case 'work':
+        return 'End set';
+      case 'restBetweenSets':
+      case 'restBetweenExercises':
+        return 'Skip rest';
+      case 'getReady':
+        return 'Start now';
+      case 'done':
+        return 'Skip';
+    }
   }
 
   function formatMs(ms: number): string {
@@ -250,12 +319,17 @@
     machineState ? displayedExercise(machineState) : null,
   );
   const exerciseName = $derived(exercise?.name ?? '');
-  const exercisePattern = $derived(exercise?.pattern ?? '');
   const phaseText = $derived(
-    machineState ? phaseLabel(machineState.phase) : '',
+    machineState ? phaseLabel(machineState) : '',
   );
   const phaseClass = $derived(
     machineState ? phaseAccent(machineState.phase) : '',
+  );
+  const sessionProgress = $derived(
+    machineState ? sessionProgressInfo(machineState) : null,
+  );
+  const rightSkipText = $derived(
+    machineState ? rightSkipLabel(machineState) : 'Skip',
   );
   const dots = $derived(machineState ? setDotsInfo(machineState) : null);
   const dotsLabel = $derived(
@@ -389,14 +463,36 @@
     if (next.phase.kind === 'work') {
       cueRestEnd();
       hapticTransition();
+      flashPhase();
       return;
     }
     if (prev.phase.kind === 'work') {
       cueWorkEnd();
       hapticTransition();
+      flashPhase();
       return;
     }
     hapticTransition();
+  }
+
+  function flashPhase() {
+    // Clear any in-flight flash first so a rapid second transition restarts
+    // the animation cleanly.
+    flashing = false;
+    if (flashTimeout !== null) {
+      clearTimeout(flashTimeout);
+      flashTimeout = null;
+    }
+    // Defer one frame so Svelte flushes the new phaseClass before the
+    // `.is-flashing` class is applied — otherwise the flash paints with the
+    // outgoing phase's color.
+    requestAnimationFrame(() => {
+      flashing = true;
+      flashTimeout = setTimeout(() => {
+        flashing = false;
+        flashTimeout = null;
+      }, 260);
+    });
   }
 
   function detectCountdown(s: State, at: number) {
@@ -426,7 +522,7 @@
   function updateTitle(s: State, at: number) {
     const ms = Math.max(0, msLeft(s, at));
     const time = formatMs(ms);
-    const phase = phaseLabel(s.phase);
+    const phase = phaseLabel(s);
     const ex = displayedExercise(s);
     document.title = ex
       ? `${time} · ${phase} · ${ex.name}`
@@ -607,140 +703,199 @@
     onDiscard={handleDiscard}
   />
 {:else if view === 'timer' && machineState}
+  <div
+    class="phase-flash {phaseClass}"
+    class:is-flashing={flashing}
+    aria-hidden="true"
+  ></div>
   <div class="timer {phaseClass}" class:paused>
-    <header class="timer-top">
-      <button
-        class="end-btn"
-        class:end-btn--confirming={endConfirming}
-        type="button"
-        onclick={handleEndClick}
+    {#if sessionProgress}
+      <ol
+        class="session-progress"
+        aria-label="Exercise {Math.min(
+          sessionProgress.currentIndex + 1,
+          sessionProgress.total,
+        )} of {sessionProgress.total}"
       >
-        {endConfirming ? 'Tap to confirm' : '✕ End'}
-      </button>
-    </header>
+        {#each Array(sessionProgress.total) as _, i}
+          <li
+            class="session-progress-segment"
+            class:is-done={sessionProgress.allDone ||
+              i < sessionProgress.currentIndex}
+            class:is-current={!sessionProgress.allDone &&
+              i === sessionProgress.currentIndex}
+          ></li>
+        {/each}
+      </ol>
+    {/if}
 
     <section class="timer-body">
-      <p class="phase-chip">{phaseText}</p>
+      <div class="timer-info">
+        <button class="exercise-btn" type="button" onclick={openPeek}>
+          <span class="exercise-name">{exerciseName}</span>
+          <span class="peek-icon" aria-hidden="true">
+            <svg viewBox="0 0 20 20" width="22" height="22">
+              <circle
+                cx="10"
+                cy="10"
+                r="8.5"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+              />
+              <circle cx="10" cy="6" r="1.2" fill="currentColor" />
+              <path
+                d="M10 9v6"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+              />
+            </svg>
+          </span>
+        </button>
 
-      <button class="exercise-btn" type="button" onclick={openPeek}>
-        <span class="exercise-name">{exerciseName}</span>
-        <span class="peek-icon" aria-hidden="true">
-          <svg viewBox="0 0 20 20" width="22" height="22">
-            <circle
-              cx="10"
-              cy="10"
-              r="8.5"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.5"
-            />
-            <circle cx="10" cy="6" r="1.2" fill="currentColor" />
-            <path
-              d="M10 9v6"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-            />
-          </svg>
-        </span>
-      </button>
+        {#if weight || reps}
+          {#if specTappable}
+            <button
+              class="rep-row rep-row--btn"
+              type="button"
+              onclick={openActual}
+              aria-label="Edit set"
+            >
+              {#if weight}
+                <span class="rep-weight">{weight}</span>
+              {/if}
+              {#if weight && reps}
+                <span class="meta-sep">·</span>
+              {/if}
+              {#if reps}
+                <span class="rep-reps">{reps}</span>
+              {/if}
+              <span class="rep-row-edit" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="16" height="16">
+                  <path
+                    d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"
+                    fill="currentColor"
+                  />
+                </svg>
+              </span>
+            </button>
+          {:else}
+            <p class="rep-row">
+              {#if weight}
+                <span class="rep-weight">{weight}</span>
+              {/if}
+              {#if weight && reps}
+                <span class="meta-sep">·</span>
+              {/if}
+              {#if reps}
+                <span class="rep-reps">{reps}</span>
+              {/if}
+            </p>
+          {/if}
+        {/if}
+      </div>
 
-      {#if dots}
-        {#if specTappable}
-          <button
-            class="set-row set-row--btn"
-            type="button"
-            onclick={openActual}
-            aria-label="{dotsLabel} — tap to edit"
-          >
-            <span class="set-dots" aria-hidden="true">
-              {#each Array(dots.total) as _, i}
-                <span
-                  class="set-dot"
-                  class:is-done={i < dots.completedCount &&
-                    dots.activeIndex !== i}
-                  class:is-active={dots.activeIndex === i}
-                ></span>
-              {/each}
-            </span>
-            <span class="set-row-chev" aria-hidden="true">▾</span>
-          </button>
-        {:else}
+      <div class="timer-clock">
+        {#if dots}
           <p class="set-row" aria-label={dotsLabel}>
             <span class="set-dots" aria-hidden="true">
-              {#each Array(dots.total) as _, i}
+              {#each dots.dots as dot}
                 <span
                   class="set-dot"
-                  class:is-done={i < dots.completedCount &&
-                    dots.activeIndex !== i}
-                  class:is-active={dots.activeIndex === i}
+                  class:kind-rest={dot.kind === 'rest'}
+                  class:kind-work={dot.kind === 'work'}
+                  class:is-done={dot.state === 'done'}
+                  class:is-active={dot.state === 'active'}
                 ></span>
               {/each}
             </span>
           </p>
         {/if}
-      {/if}
 
-      {#if reps || weight}
-        <p class="rep-line">
-          {#if weight}
-            <span class="rep-weight">{weight}</span>
-          {/if}
-          {#if weight && reps}
-            <span class="meta-sep">·</span>
-          {/if}
-          {#if reps}
-            <span class="rep-reps">{reps}</span>
-          {/if}
+        <p class="phase-chip">{phaseText}</p>
+
+        <p class="countdown" aria-live="polite" bind:this={countdownEl}>
+          {timeText}
         </p>
-      {/if}
-
-      <p class="countdown" aria-live="polite" bind:this={countdownEl}>
-        {timeText}
-      </p>
-
-      {#if upNextName}
-        <p class="up-next" aria-label="Up next: {upNextName}">
-          <span class="up-next-label">Up next</span>
-          <span class="up-next-name">{upNextName}</span>
+        <p
+          class="up-next"
+          class:is-hidden={!upNextName}
+          aria-label={upNextName ? `Up next: ${upNextName}` : undefined}
+          aria-hidden={!upNextName}
+        >
+          <span class="up-next-arrow" aria-hidden="true">↪</span>
+          <span class="up-next-name">{upNextName ?? ''}</span>
         </p>
-      {/if}
-
-      {#if exercisePattern}
-        <p class="muted pattern-line">fills {exercisePattern}</p>
-      {/if}
+      </div>
     </section>
 
     <footer class="timer-controls">
       <div class="ctrl-row ctrl-row--nudge">
         <button
-          class="ctrl ctrl--secondary"
-          type="button"
-          onclick={() => dispatch({ type: 'nudge', deltaMs: -15_000 })}
-          aria-label="Subtract 15 seconds"
-        >
-          −15s
-        </button>
-        <button
-          class="ctrl ctrl--secondary"
+          class="ctrl ctrl--nudge-btn"
           type="button"
           onclick={() => dispatch({ type: 'nudge', deltaMs: 15_000 })}
           aria-label="Add 15 seconds"
         >
-          +15s
+          <svg
+            viewBox="0 0 24 24"
+            width="34"
+            height="34"
+            aria-hidden="true"
+            class="nudge-icon"
+          >
+            <path
+              d="M11.99 5V1L7 6l4.99 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"
+              fill="currentColor"
+            />
+            <text
+              x="12"
+              y="17"
+              font-size="9"
+              font-weight="900"
+              fill="currentColor"
+              text-anchor="middle">15</text
+            >
+          </svg>
+        </button>
+        <button
+          class="ctrl ctrl--nudge-btn"
+          type="button"
+          onclick={() => dispatch({ type: 'nudge', deltaMs: -15_000 })}
+          aria-label="Subtract 15 seconds"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="34"
+            height="34"
+            aria-hidden="true"
+            class="nudge-icon"
+          >
+            <path
+              d="M12.01 5V1l5 5-5 5V7c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6h2c0 4.42-3.58 8-8 8s-8-3.58-8-8 3.58-8 8-8z"
+              fill="currentColor"
+            />
+            <text
+              x="12"
+              y="17"
+              font-size="9"
+              font-weight="900"
+              fill="currentColor"
+              text-anchor="middle">15</text
+            >
+          </svg>
         </button>
       </div>
 
       <div class="ctrl-row ctrl-row--skip">
         <button
-          class="ctrl"
+          class="ctrl ctrl--skip-text"
           type="button"
           onclick={() => dispatch({ type: 'skipBack' })}
-          aria-label="Skip back"
+          aria-label="Go back"
         >
-          <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
-            <path d="M19 5v14L8 12zM6 5h2v14H6z" fill="currentColor" />
-          </svg>
+          ← Back
         </button>
 
         <button
@@ -761,14 +916,12 @@
         </button>
 
         <button
-          class="ctrl"
+          class="ctrl ctrl--skip-text"
           type="button"
           onclick={() => dispatch({ type: 'skipForward' })}
-          aria-label="Skip forward"
+          aria-label={rightSkipText}
         >
-          <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
-            <path d="M5 5l11 7-11 7zM16 5h2v14h-2z" fill="currentColor" />
-          </svg>
+          {rightSkipText} →
         </button>
       </div>
 
@@ -781,6 +934,17 @@
         Blocked?
       </button>
     </footer>
+  </div>
+
+  <div class="end-zone">
+    <button
+      class="end-btn"
+      class:end-btn--confirming={endConfirming}
+      type="button"
+      onclick={handleEndClick}
+    >
+      {endConfirming ? 'Tap to confirm ending session' : 'End session'}
+    </button>
   </div>
 
   {#if peekOpen && exercise}
@@ -831,34 +995,60 @@
     --phase: var(--muted);
   }
 
-  .timer-top {
+  .session-progress {
     display: flex;
-    justify-content: flex-end;
-    min-height: 44px;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    height: 3px;
+  }
+  .session-progress-segment {
+    flex: 1;
+    height: 100%;
+    border-radius: 2px;
+    background: transparent;
+    border: 1px solid var(--border);
+    transition:
+      background 160ms ease,
+      border-color 160ms ease,
+      opacity 160ms ease;
+  }
+  .session-progress-segment.is-done {
+    background: var(--muted);
+    border-color: var(--muted);
+    opacity: 0.5;
+  }
+  .session-progress-segment.is-current {
+    background: var(--fg);
+    border-color: var(--fg);
+  }
+
+  .end-zone {
+    /* Just below the Blocked button — a small scroll reveals it, but it's
+       not in the main reach zone so it can't be fat-fingered mid-workout. */
+    margin-top: var(--space-4);
+    padding-bottom: env(safe-area-inset-bottom, 0);
+    display: flex;
+    justify-content: center;
   }
   .end-btn {
-    color: var(--muted);
-    border: 1px solid var(--border);
+    color: var(--dim);
     background: transparent;
+    border: none;
     padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-pill);
-    font-size: 0.8rem;
-    font-weight: 700;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    transition:
-      color 120ms ease,
-      border-color 120ms ease,
-      background 120ms ease;
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    min-height: 44px;
+    transition: color 120ms ease;
   }
   .end-btn:active {
     color: var(--danger);
-    border-color: var(--danger);
   }
   .end-btn--confirming {
     color: var(--danger);
-    border-color: var(--danger);
-    background: rgba(255, 64, 96, 0.12);
+    font-weight: 700;
   }
 
   .timer-body {
@@ -866,10 +1056,28 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: var(--space-2);
+    gap: var(--space-3);
     text-align: center;
     padding: var(--space-1) 0;
+  }
+  .timer-info {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    max-width: 100%;
+    padding-top: var(--space-2);
+  }
+  .timer-clock {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: auto;
+    margin-bottom: var(--space-2);
+  }
+  .timer-clock .set-row {
+    margin-bottom: var(--space-3);
   }
 
   .phase-chip {
@@ -885,22 +1093,19 @@
 
   .exercise-btn {
     background: transparent;
-    border: 1px solid var(--border);
+    border: none;
     color: inherit;
-    padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
-    border-radius: var(--radius-pill);
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-md);
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
     max-width: 100%;
     min-height: 44px;
-    transition:
-      background 120ms ease,
-      border-color 120ms ease;
+    transition: background 120ms ease;
   }
   .exercise-btn:active {
     background: var(--surface);
-    border-color: var(--border-strong);
   }
   .exercise-name {
     font-size: clamp(1.6rem, 7vw, 2.1rem);
@@ -911,6 +1116,9 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     max-width: 100%;
+    text-decoration: underline dotted var(--border-strong);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
   }
   .peek-icon {
     color: var(--muted);
@@ -925,74 +1133,94 @@
   .set-row {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-1) var(--space-2);
-    min-height: 32px;
+    justify-content: center;
+    min-height: 24px;
     margin: 0;
   }
-  .set-row--btn {
+  .set-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .set-dot {
+    display: inline-block;
+    flex-shrink: 0;
+    opacity: 0.45;
+    transition:
+      background 120ms ease,
+      border-color 120ms ease,
+      opacity 120ms ease,
+      transform 120ms ease;
+  }
+  .set-dot.kind-work {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1.5px solid var(--accent-work);
+    background: transparent;
+  }
+  .set-dot.kind-work.is-done,
+  .set-dot.kind-work.is-active {
+    background: var(--accent-work);
+  }
+  .set-dot.kind-rest {
+    width: 18px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--accent-rest);
+  }
+  .set-dot.is-done {
+    opacity: 0.3;
+  }
+  .set-dot.kind-work.is-active {
+    opacity: 1;
+    outline: 2px solid var(--phase);
+    outline-offset: 3px;
+  }
+  .set-dot.kind-rest.is-active {
+    opacity: 1;
+    transform: scaleY(2);
+  }
+  .timer.paused .set-dot {
+    opacity: 0.3;
+  }
+
+  .rep-row {
+    font-size: clamp(1.15rem, 4.2vw, 1.4rem);
+    color: var(--muted);
+    letter-spacing: 0;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 4px var(--space-2);
+    min-height: 36px;
+    border-radius: var(--radius-pill);
+  }
+  .rep-row--btn {
     background: transparent;
     border: none;
     color: inherit;
     font: inherit;
     cursor: pointer;
-    border-radius: var(--radius-pill);
     transition: background 120ms ease;
   }
-  .set-row--btn:active {
+  .rep-row--btn:active {
     background: var(--surface);
   }
-  .set-row-chev {
-    color: var(--dim);
-    font-size: 0.85rem;
-    line-height: 1;
-  }
-
-  .set-dots {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .set-dot {
-    display: inline-block;
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    border: 1.5px solid var(--dim);
-    background: transparent;
-    flex-shrink: 0;
-    transition:
-      background 120ms ease,
-      border-color 120ms ease;
-  }
-  .set-dot.is-done {
-    background: var(--phase);
-    border-color: var(--phase);
-    opacity: 0.6;
-  }
-  .set-dot.is-active {
-    background: var(--phase);
-    border-color: var(--phase);
-    outline: 2px solid var(--phase);
-    outline-offset: 3px;
-  }
-
-  .rep-line {
-    font-size: 0.95rem;
+  .rep-row-edit {
     color: var(--muted);
-    letter-spacing: 0.04em;
-    font-weight: 700;
     display: inline-flex;
     align-items: center;
-    gap: var(--space-1);
-    margin: 0;
+    margin-left: 4px;
   }
   .meta-sep {
     color: var(--dim);
   }
   .rep-weight,
   .rep-reps {
-    color: var(--phase);
+    color: var(--fg);
     font-weight: 800;
     letter-spacing: -0.005em;
   }
@@ -1000,25 +1228,26 @@
   .up-next {
     display: inline-flex;
     align-items: baseline;
-    gap: var(--space-2);
-    padding: 6px var(--space-2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-pill);
+    gap: 8px;
     margin: 0;
     max-width: 100%;
+    color: var(--muted);
+    font-size: 0.95rem;
+    font-weight: 600;
+    min-height: 1.5em;
   }
-  .up-next-label {
-    font-size: 0.65rem;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
+  .up-next.is-hidden {
+    visibility: hidden;
+  }
+  .up-next-arrow {
     color: var(--dim);
-    font-weight: 800;
+    font-size: 1.05rem;
+    line-height: 1;
   }
   .up-next-name {
-    font-size: 0.95rem;
     color: var(--fg);
     font-weight: 700;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.005em;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1026,11 +1255,11 @@
   }
 
   .countdown {
-    font-family: var(--font-display);
-    font-size: clamp(7.5rem, 40vw, 13rem);
-    font-weight: 900;
-    line-height: 0.82;
-    letter-spacing: -0.02em;
+    font-family: var(--font-mono);
+    font-size: clamp(6.5rem, 34vw, 11rem);
+    font-weight: 800;
+    line-height: 0.9;
+    letter-spacing: -0.04em;
     color: var(--phase);
     margin-top: 6px;
     font-variant-numeric: tabular-nums;
@@ -1054,18 +1283,59 @@
       transform: scale(1);
     }
   }
-  @media (prefers-reduced-motion: reduce) {
-    .countdown.is-pulsing {
-      animation: none;
+  @keyframes countdown-pulse-fade {
+    0% {
+      opacity: 1;
+    }
+    28% {
+      opacity: 0.5;
+    }
+    100% {
+      opacity: 1;
     }
   }
 
-  .pattern-line {
-    font-size: 0.72rem;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    font-weight: 700;
-    margin-top: 2px;
+  .phase-flash {
+    position: fixed;
+    inset: 0;
+    background: var(--phase);
+    pointer-events: none;
+    opacity: 0;
+    z-index: 100;
+  }
+  .phase-flash.is-flashing {
+    animation: phase-flash 220ms ease-out;
+  }
+  @keyframes phase-flash {
+    0% {
+      opacity: 0;
+    }
+    35% {
+      opacity: 0.32;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes phase-flash-soft {
+    0% {
+      opacity: 0;
+    }
+    50% {
+      opacity: 0.18;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .countdown.is-pulsing {
+      animation: countdown-pulse-fade 520ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+    .phase-flash.is-flashing {
+      animation: phase-flash-soft 300ms ease-out;
+    }
   }
 
   .timer-controls {
@@ -1112,33 +1382,44 @@
     opacity: 0.3;
     pointer-events: none;
   }
-  .ctrl--secondary {
-    font-family: var(--font-mono);
-    font-size: 1.05rem;
-    letter-spacing: 0.04em;
+  .ctrl--nudge-btn {
+    color: var(--muted);
+    background: transparent;
+  }
+  .ctrl--nudge-btn:active {
+    color: var(--fg);
+    background: var(--surface);
+  }
+  .nudge-icon {
+    display: block;
+  }
+  .ctrl--skip-text {
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    color: var(--muted);
+  }
+  .ctrl--skip-text:active {
+    color: var(--fg);
   }
   .ctrl--primary {
-    background: var(--phase);
+    background: var(--accent);
     color: #0a0a0c;
-    border-color: var(--phase);
+    border-color: var(--accent);
     min-height: 96px;
   }
   .ctrl--primary:active {
-    background: var(--phase);
-    filter: brightness(1.1);
+    background: var(--accent);
+    filter: brightness(0.92);
   }
   .ctrl--blocked {
-    min-height: 60px;
+    min-height: var(--tap-min);
     background: transparent;
-    color: var(--accent-warn);
+    color: var(--fg);
     border-color: var(--border);
-    font-size: 0.95rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-  .ctrl--blocked:active {
-    border-color: var(--accent-warn);
-    background: rgba(255, 184, 60, 0.08);
+    font-size: 1.125rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
   }
 
   .loading {

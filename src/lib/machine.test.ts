@@ -199,7 +199,7 @@ describe('reducer — Blocked', () => {
   });
 });
 
-describe('reducer — skipBack clamps within exercise', () => {
+describe('reducer — skipBack traverses backwards through the session', () => {
   it('work(i, setNumber>1) → restBetweenSets(i, setNumber-1) full', () => {
     let state = initialState(queueOf(GOBLET_SQUAT), [], SESSION_START_MS);
     state = reduce(state, { type: 'tick' }, endOfPhase(state) + 1); // work(0,1)
@@ -217,14 +217,64 @@ describe('reducer — skipBack clamps within exercise', () => {
     expect(msLeft(state, state.phaseStartedAt)).toBe(STRENGTH_REST_MS);
   });
 
-  it('work(i, 1) → resets work to full', () => {
+  it('work(0, 1) → getReady (first exercise has no prior phase)', () => {
     let state = initialState(queueOf(GOBLET_SQUAT), [], SESSION_START_MS);
     state = reduce(state, { type: 'tick' }, endOfPhase(state) + 1); // work(0,1)
     const skipBackAt = SESSION_START_MS + GET_READY_MS + 10_000;
     state = reduce(state, { type: 'skipBack' }, skipBackAt);
-    expect(state.phase).toEqual({ kind: 'work', queueIndex: 0, setNumber: 1 });
+    expect(state.phase).toEqual({ kind: 'getReady' });
+    expect(state.phaseDurationMs).toBe(GET_READY_MS);
+  });
+
+  it('work(i>0, 1) → restBetweenExercises(i) (crosses exercise boundary)', () => {
+    let state = initialState(
+      queueOf(GOBLET_SQUAT, ROMANIAN_DEADLIFT),
+      [],
+      SESSION_START_MS,
+    );
+    // Advance through all of exercise 0 + between-exercises rest to land on work(1,1).
+    state = reduce(state, { type: 'tick' }, endOfPhase(state) + 1); // work(0,1)
+    state = reduce(state, { type: 'tick' }, endOfPhase(state) + 1); // rest(0,1)
+    state = reduce(state, { type: 'tick' }, endOfPhase(state) + 1); // work(0,2)
+    state = reduce(state, { type: 'tick' }, endOfPhase(state) + 1); // rest(0,2)
+    state = reduce(state, { type: 'tick' }, endOfPhase(state) + 1); // work(0,3)
+    state = reduce(state, { type: 'tick' }, endOfPhase(state) + 1); // restBetweenExercises(1)
+    state = reduce(state, { type: 'tick' }, endOfPhase(state) + 1); // work(1,1)
+    expect(state.phase).toEqual({ kind: 'work', queueIndex: 1, setNumber: 1 });
+
+    state = reduce(state, { type: 'skipBack' }, SESSION_START_MS + 9_999_999);
+    expect(state.phase).toEqual({
+      kind: 'restBetweenExercises',
+      queueIndex: 1,
+    });
+    expect(state.phaseDurationMs).toBe(STRENGTH_BETWEEN_MS);
+  });
+
+  it('restBetweenExercises(i) → work(i-1, sets) (crosses exercise boundary)', () => {
+    let state = initialState(
+      queueOf(GOBLET_SQUAT, ROMANIAN_DEADLIFT),
+      [],
+      SESSION_START_MS,
+    );
+    state = reduce(state, { type: 'tick' }, endOfPhase(state) + 1); // work(0,1)
+    state = reduce(state, { type: 'tick' }, endOfPhase(state) + 1); // rest(0,1)
+    state = reduce(state, { type: 'tick' }, endOfPhase(state) + 1); // work(0,2)
+    state = reduce(state, { type: 'tick' }, endOfPhase(state) + 1); // rest(0,2)
+    state = reduce(state, { type: 'tick' }, endOfPhase(state) + 1); // work(0,3)
+    state = reduce(state, { type: 'tick' }, endOfPhase(state) + 1); // restBetweenExercises(1)
+    expect(state.phase).toEqual({
+      kind: 'restBetweenExercises',
+      queueIndex: 1,
+    });
+
+    state = reduce(state, { type: 'skipBack' }, SESSION_START_MS + 9_999_999);
+    const prevSets = exerciseBySlug[GOBLET_SQUAT]!.sets;
+    expect(state.phase).toEqual({
+      kind: 'work',
+      queueIndex: 0,
+      setNumber: prevSets,
+    });
     expect(state.phaseDurationMs).toBe(STRENGTH_WORK_MS);
-    expect(msLeft(state, skipBackAt)).toBe(STRENGTH_WORK_MS);
   });
 
   it('restBetweenSets(i, setNumber) → work(i, setNumber) reset to full', () => {
