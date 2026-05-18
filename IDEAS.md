@@ -15,13 +15,6 @@ Each session below is atomic — pick one up, ship it, stop. Sessions are ordere
 
 ---
 
-## Session 5 — Coverage propagation
-
-Reuse the Session 4 utility on the two other surfaces that need coverage signal.
-
-- Coverage glyph row on Home — tiny dots for each pattern, dimmed if removed today
-- Coverage recap as hero element on Done — "Squat ✓ Hinge ✓ Push ✓ Pull ✓ Vertical ✓" pushed above the timing stats
-
 ## Session 6 — Home additions
 
 Pre-session context and resume affordance on the home screen.
