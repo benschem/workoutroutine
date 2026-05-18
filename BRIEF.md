@@ -30,12 +30,12 @@ Five strength patterns (squat, hinge, horizontal push, vertical push, pull) and 
 
 ## Phase 1 scope (build this)
 
-- Index page: big "Start session" button + tappable list of today's exercises in order (read-only — editing lives on the Tweak screen).
-- Tweak screen between index and timer: reorder exercises (long-press drag, within block — strength always before mobility), remove ones you're not doing today, shuffle each block. Big "Let's go" button to commit and start.
+- Index page: big "Start session" button + tappable list of today's exercises in order (read-only — editing lives on the Start session screen).
+- Start session screen between index and timer: reorder exercises (long-press drag, within block — strength always before mobility), remove ones you're not doing today, shuffle each block. Big "Let's go" button to commit and start.
 - Show page per exercise: photo slot, GIF slot, description, tips, things to avoid, "fills [pattern]" note. **Stub content** for everything except names — structure must be there so the user can fill text and images in later without code changes.
 - 5-second "Get ready" lead-in (with 3-2-1 cues) before the first work phase, so the phone can be set down.
 - Auto-advancing session timer covering the full session (strength block → mobility block → done screen).
-- **Blocked?** mid-session button: if equipment is in use, the current exercise is moved to right after the next one in the queue and the timer continues with the next exercise. On return, the blocked exercise restarts from set 1. No mid-session "skip exercise" — removal happens upfront on Tweak.
+- **Blocked?** mid-session button: if equipment is in use, the current exercise is moved to right after the next one in the queue and the timer continues with the next exercise. On return, the blocked exercise restarts from set 1. No mid-session "skip exercise" — removal happens upfront on the Start session screen.
 - Peek-at-exercise during the session opens as a bottom sheet/modal over the timer — timer keeps running, one tap to dismiss.
 - End-of-session "done" screen with session duration + "last worked out X days ago" tracked in localStorage.
 - PWA: installable to home screen, service worker for full offline use (gym wifi is unreliable).
@@ -141,7 +141,7 @@ Mid-session, **Blocked?** mutates the queue (moves the current exercise to posit
 - **Skip forward** — jumps to the next phase (next set, next rest, or next exercise)
 - **Skip back** — jumps to the previous phase
 - **−15s / +15s** — nudge the current countdown (video-player style)
-- **Blocked?** — for when the machine/rack/weights are in use. Moves the current exercise to right after the next one in the queue and switches to that next exercise (with the standard inter-exercise rest leading in). On return, the blocked exercise restarts from set 1. If the current exercise is the last in the queue, the button is a no-op. _(Removing an exercise entirely is done upfront on the Tweak screen — there is no "Skip exercise" mid-session.)_
+- **Blocked?** — for when the machine/rack/weights are in use. Moves the current exercise to right after the next one in the queue and switches to that next exercise (with the standard inter-exercise rest leading in). On return, the blocked exercise restarts from set 1. If the current exercise is the last in the queue, the button is a no-op. _(Removing an exercise entirely is done upfront on the Start session screen — there is no "Skip exercise" mid-session.)_
 
 ### Cues
 
@@ -165,12 +165,12 @@ The active screen should show, very large:
 ## Index page
 
 - Today's date and a friendly "last worked out X days ago" or "first session — let's go" line, sourced from localStorage.
-- Big primary CTA: **Start session** — opens the Tweak screen (not the timer directly).
+- Big primary CTA: **Start session** — opens the start screen (not the timer directly).
 - Below: ordered list of today's exercises (5 strength, 5 mobility) — each tappable to open its show page. Show pattern label next to each name. Read-only on this screen.
 
 ---
 
-## Tweak today's session
+## Start session
 
 A staging screen between Index and the timer. Same list as the home page, now editable:
 
@@ -201,7 +201,7 @@ For each exercise:
 
 - Friendly "Done." message
 - Total session duration
-- Number of exercises completed (vs removed on Tweak)
+- Number of exercises completed (vs removed on Start session)
 - Update localStorage with last-worked-out timestamp
 - Big "back to home" button
 

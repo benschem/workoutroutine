@@ -4,7 +4,7 @@ Each session below is atomic — pick one up, ship it, stop. Sessions are ordere
 
 ## Decisions locked in
 
-- Forced Tweak step stays — no quick-start, no shortcuts
+- Forced Start session step stays — no quick-start, no shortcuts
 - Coverage indicators only — no streaks or scoring surfaces
 - Explicit peek only — sheet never auto-opens
 - Button-only pause — no tap-anywhere zoning

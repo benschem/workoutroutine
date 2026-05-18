@@ -1,0 +1,35 @@
+---
+import Base from '@/layouts/Base.astro';
+import StartScreen from '@/components/StartScreen.svelte';
+import { link } from '@/lib/link';
+
+const homeHref = link();
+---
+
+<Base title="Start session">
+  <main class="app start-page">
+    <header class="start-header">
+      <a href={homeHref} class="linkish">← Back</a>
+      <h1 class="h1">Start session</h1>
+      <p class="muted start-sub">Today's session. Adjust and go.</p>
+    </header>
+
+    <StartScreen client:only="svelte" />
+  </main>
+</Base>
+
+<style>
+  .start-page {
+    gap: var(--space-3);
+  }
+  .start-header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .start-sub {
+    font-size: 0.95rem;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+</style>

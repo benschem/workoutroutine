@@ -11,13 +11,13 @@ import TimerScreen from '@/components/TimerScreen.svelte';
 
 <script>
   // Entry guard: if there's no active session in localStorage, send the user
-  // back to /tweak before the island mounts. The island also handles this for
+  // back to /start before the island mounts. The island also handles this for
   // safety, but the redirect-before-render avoids a flash of timer chrome.
   import { link } from '@/lib/link';
 
   const raw = localStorage.getItem('gym:activeSession');
   if (!raw) {
-    window.location.replace(link('tweak'));
+    window.location.replace(link('start'));
   }
 </script>
 

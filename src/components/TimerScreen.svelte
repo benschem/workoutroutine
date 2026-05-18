@@ -73,7 +73,7 @@
     const result = loadActive();
     if (result.status === 'none') {
       view = 'redirecting';
-      window.location.replace(link('tweak'));
+      window.location.replace(link('start'));
       return;
     }
     if (result.status === 'stale' || result.status === 'schemaMismatch') {
@@ -485,7 +485,7 @@
       // Edge case: log went stale or schema changed while prompt was up
       view = 'redirecting';
       clearActive();
-      window.location.replace(link('tweak'));
+      window.location.replace(link('start'));
       return;
     }
     machineState = result.state;
@@ -500,7 +500,7 @@
   function handleDiscard() {
     view = 'redirecting';
     clearActive();
-    window.location.replace(link('tweak'));
+    window.location.replace(link('start'));
   }
 
   function openPeek() {

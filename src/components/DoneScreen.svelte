@@ -34,7 +34,7 @@
 
   // Display labels for the coverage footer. Trimmed from canonical pattern
   // names so each line stays a single readable row on narrow screens.
-  // Duplicated from TweakScreen rather than hoisted — keeping Session 4 code
+  // Duplicated from StartScreen rather than hoisted — keeping Session 4 code
   // untouched.
   const PATTERN_LABEL: Record<Pattern, string> = {
     squat: 'squat',

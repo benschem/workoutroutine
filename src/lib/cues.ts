@@ -2,7 +2,7 @@
 //
 // Audio:
 //   - Synthesized via Web Audio (no asset fetches).
-//   - unlock() must be called inside a user gesture (Tweak's "Let's go" handler);
+//   - unlock() must be called inside a user gesture (Start session's "Let's go" handler);
 //     resume() on every visibility-visible covers backgrounding.
 // Haptic:
 //   - navigator.vibrate(), no-op on iOS.

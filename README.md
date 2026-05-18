@@ -188,13 +188,13 @@ gym/
     ├── layouts/Base.astro
     ├── pages/
     │   ├── index.astro
-    │   ├── tweak.astro
+    │   ├── start.astro
     │   ├── session.astro     # mounts the timer island
     │   ├── done.astro
     │   └── exercise/[slug].astro
     ├── components/
     │   ├── ExerciseList.svelte
-    │   ├── TweakScreen.svelte
+    │   ├── StartScreen.svelte
     │   ├── TimerScreen.svelte
     │   ├── PeekSheet.svelte
     │   ├── ResumePrompt.svelte

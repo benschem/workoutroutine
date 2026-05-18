@@ -68,7 +68,7 @@
   }
 </script>
 
-<div class="tweak">
+<div class="start">
   <div
     class="location-toggle"
     role="radiogroup"
@@ -106,7 +106,7 @@
   />
 
   <button
-    class="btn btn--primary btn--xl tweak-go"
+    class="btn btn--primary btn--xl start-go"
     type="button"
     onclick={handleLetsGo}
     disabled={activeQueue.length === 0 || starting}
@@ -114,15 +114,15 @@
     {#if activeQueue.length === 0}
       Add something first
     {:else}
-      <span class="tweak-go-label">Let’s go</span>
-      <span class="tweak-go-sep" aria-hidden="true">·</span>
-      <span class="tweak-go-duration">{durationMin} min</span>
+      <span class="start-go-label">Let’s go</span>
+      <span class="start-go-sep" aria-hidden="true">·</span>
+      <span class="start-go-duration">{durationMin} min</span>
     {/if}
   </button>
 </div>
 
 <style>
-  .tweak {
+  .start {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
@@ -161,18 +161,18 @@
     color: var(--fg);
   }
 
-  .tweak-go {
+  .start-go {
     margin-top: var(--space-1);
     display: inline-flex;
     align-items: baseline;
     justify-content: center;
     gap: var(--space-2);
   }
-  .tweak-go-sep {
+  .start-go-sep {
     opacity: 0.45;
     font-weight: 600;
   }
-  .tweak-go-duration {
+  .start-go-duration {
     font-family: var(--font-mono);
     font-size: 0.85em;
     font-weight: 700;

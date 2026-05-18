@@ -4,7 +4,7 @@
 
 A personal, single-user gym session PWA for the owner's own use at a 24-hour gym. ADHD + ex-gymnast returning to training; the app exists to remove all friction between "open it" and "leave the gym." It runs an opinionated, hardcoded session (5 strength + 5 mobility exercises) with an auto-advancing timer, audio/haptic cues, wake-lock, full offline use, and crash recovery so an interrupted session can be resumed.
 
-The training plan in `BRIEF.md` is fixed input data — this plan does not redesign it. Decisions captured upstream (Tweak screen, Blocked button, peek-as-bottom-sheet, 5s GetReady, event-sourced log for resume) are locked.
+The training plan in `BRIEF.md` is fixed input data — this plan does not redesign it. Decisions captured upstream (Start session screen, Blocked button, peek-as-bottom-sheet, 5s GetReady, event-sourced log for resume) are locked.
 
 **Execution is split into three consecutive parts** so each can run in a fresh Claude Code session without context exhaustion. See the _Execution plan_ section below. The architecture, data model, state machine, persistence design, and styling decisions above are shared reference material for all three parts.
 
@@ -33,13 +33,13 @@ gym/
     ├── layouts/Base.astro
     ├── pages/
     │   ├── index.astro         # Home
-    │   ├── tweak.astro         # Tweak today's session
+    │   ├── start.astro         # Start session
     │   ├── session.astro       # Timer (mounts TimerScreen island)
     │   ├── done.astro
     │   └── exercise/[slug].astro  # getStaticPaths from data/session.ts
     ├── data/session.ts         # 10 exercises + Session config (single source of truth)
     ├── components/
-    │   ├── ExerciseList.svelte # used by home (read-only) + tweak (editable)
+    │   ├── ExerciseList.svelte # used by home (read-only) + start (editable)
     │   ├── TimerScreen.svelte  # the island — owns the ticking loop + side effects
     │   ├── PeekSheet.svelte    # bottom-sheet modal over the timer
     │   ├── ResumePrompt.svelte # gates the timer island on load
@@ -117,7 +117,7 @@ type State = {
   hiddenAt: number | null; // ms when hidden during work; null otherwise
   queue: { slug: string }[]; // mutated by Blocked
   completed: string[]; // slugs (array, JSON-serializable)
-  removedSlugs: string[]; // captured from Tweak
+  removedSlugs: string[]; // captured from Start session
 };
 
 type Action =
@@ -163,7 +163,7 @@ const KEY = 'gym:activeSession';
 type PersistedSession = {
   schemaVersion: 1;
   sessionStartedAt: number;
-  initialQueue: { slug: string }[]; // captured at Tweak commit
+  initialQueue: { slug: string }[]; // captured at Start session commit
   removedSlugs: string[];
   events: { at: number; action: PersistableAction }[];
   lastEventAt: number;
@@ -185,23 +185,23 @@ type PersistableAction = Exclude<Action, { type: 'tick' }>;
 - Stop the rAF loop on `document.hidden === true`; schedule a single `setTimeout` for the next _expected_ transition based on `msLeft`; resync on `visibilitychange → visible`.
 - `visibilitychange` and `pagehide` both dispatch `{type:'visibilityChange', hidden:true|false}` (iOS standalone fires `pagehide`, not `visibilitychange`, reliably).
 - Wake lock re-requested on every `visible` transition (the lock releases on hide).
-- Web Audio context **unlocked on the Tweak screen's "Let's go" tap handler** (user gesture). Pre-create + prime an oscillator at zero gain. On every `visible`, call `audioCtx.resume()`.
+- Web Audio context **unlocked on the Start session screen's "Let's go" tap handler** (user gesture). Pre-create + prime an oscillator at zero gain. On every `visible`, call `audioCtx.resume()`.
 
 ## Side-effect layer — `src/lib/cues.ts`
 
 Single module, three concerns:
 
-- **Audio**: two short synthesized tones (work-end: rising chirp, rest-end: descending). 3-2-1 click beeps as msLeft crosses 3000/2000/1000. Long "done" chord on `done`. `unlock()` called from Tweak's "Let's go" handler (user gesture); `resume()` called on every `visible`.
+- **Audio**: two short synthesized tones (work-end: rising chirp, rest-end: descending). 3-2-1 click beeps as msLeft crosses 3000/2000/1000. Long "done" chord on `done`. `unlock()` called from Start session's "Let's go" handler (user gesture); `resume()` called on every `visible`.
 - **Haptic**: `navigator.vibrate?.()` wrapped, short pulse on transitions. No-op on iOS.
 - **Wake lock**: `navigator.wakeLock.request('screen')`, hold the sentinel, re-request on `visible`, release on `done` / `endSession` / `beforeunload`.
 
 ## Screens
 
-**`pages/index.astro` (Home)** — date, "last worked out X days ago" / "first session" line, big **Start session** CTA → `/tweak`, read-only `ExerciseList` (tappable to show pages). One-time iOS install hint banner shown only on iOS Safari outside standalone mode (detected via UA + `navigator.standalone`), dismissable, persisted as `gym:iosHintDismissed`.
+**`pages/index.astro` (Home)** — date, "last worked out X days ago" / "first session" line, big **Start session** CTA → `/start`, read-only `ExerciseList` (tappable to show pages). One-time iOS install hint banner shown only on iOS Safari outside standalone mode (detected via UA + `navigator.standalone`), dismissable, persisted as `gym:iosHintDismissed`.
 
-**`pages/tweak.astro` (Tweak)** — editable `ExerciseList`: long-press drag-to-reorder within block (strength always before mobility), × per row to remove, **Shuffle** button (shuffles within each block independently), **Reset** link (restores the canonical order + selection from `data/session.ts`), **Let's go** CTA. "Let's go" is disabled while zero exercises remain. The handler: unlock Web Audio, snapshot final queue + removedSlugs into a new `PersistedSession` (empty events), navigate to `/session`.
+**`pages/start.astro` (Start session)** — editable `ExerciseList`: long-press drag-to-reorder within block (strength always before mobility), × per row to remove, **Shuffle** button (shuffles within each block independently), **Reset** link (restores the canonical order + selection from `data/session.ts`), **Let's go** CTA. "Let's go" is disabled while zero exercises remain. The handler: unlock Web Audio, snapshot final queue + removedSlugs into a new `PersistedSession` (empty events), navigate to `/session`.
 
-**`pages/session.astro` (Timer)** — **Entry guard**: a tiny client script checks for an active session in localStorage; if absent, redirects to `/tweak`. Renders `<ResumePrompt>` Astro-side; only after acknowledgment (resume or fresh) does it mount the `<TimerScreen client:only="svelte">` island. This prevents a brief auto-tick before the user has chosen. Layout: huge exercise name, phase label (WORK / REST / GET READY), countdown numerals, set X of Y, controls grid (play/pause centered, skip ±, nudge ±15, **Blocked?**), small **✕ End** in a top corner that dispatches `endSession` after a one-tap confirm (then routes to `/done`), small "peek" affordance on the exercise name (taps open `PeekSheet`). The island updates `document.title` each tick to `M:SS · WORK · {exercise}` (or REST / GET READY) so the phone's status bar / app switcher reflects current state.
+**`pages/session.astro` (Timer)** — **Entry guard**: a tiny client script checks for an active session in localStorage; if absent, redirects to `/start`. Renders `<ResumePrompt>` Astro-side; only after acknowledgment (resume or fresh) does it mount the `<TimerScreen client:only="svelte">` island. This prevents a brief auto-tick before the user has chosen. Layout: huge exercise name, phase label (WORK / REST / GET READY), countdown numerals, set X of Y, controls grid (play/pause centered, skip ±, nudge ±15, **Blocked?**), small **✕ End** in a top corner that dispatches `endSession` after a one-tap confirm (then routes to `/done`), small "peek" affordance on the exercise name (taps open `PeekSheet`). The island updates `document.title` each tick to `M:SS · WORK · {exercise}` (or REST / GET READY) so the phone's status bar / app switcher reflects current state.
 
 **`pages/done.astro` (Done)** — friendly "Done.", total session duration (wall clock minus paused/hidden time), `completed.length` vs `removedSlugs.length`. A small client-side `<script>` reads the active log, writes `gym:lastWorkedOutAt`, then clears the active log. "Back to home" CTA.
 
@@ -267,7 +267,7 @@ The brief says "no auth inside the app" — that's about not building accounts, 
 - **`X-Robots-Tag: noindex, nofollow, noarchive, nosnippet`** response header on every protected response (including 401s, so a crawler that probes a URL and gets a 401 still won't index the URL itself).
 - **`<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">`** in `Base.astro` head, for the rare crawler that fetches with credentials (none should, but the cost is one line).
 
-**Internal links and the `base` prefix.** Astro does not auto-prefix `href` attributes — `<a href="/tweak">` would point at the root, not the base. Anywhere we navigate (in Astro pages, in Svelte components, in `window.location` assignments in the entry guard / Tweak's "Let's go" handler / DoneScreen's "back to home"), use `import.meta.env.BASE_URL` (e.g. `<a href={`${import.meta.env.BASE_URL}tweak`}>`) so the prefix can be rotated without code edits. Same applies to `getStaticPaths` consumers and any hardcoded redirect target.
+**Internal links and the `base` prefix.** Astro does not auto-prefix `href` attributes — `<a href="/start">` would point at the root, not the base. Anywhere we navigate (in Astro pages, in Svelte components, in `window.location` assignments in the entry guard / Start session's "Let's go" handler / DoneScreen's "back to home"), use `import.meta.env.BASE_URL` (e.g. `<a href={`${import.meta.env.BASE_URL}start`}>`) so the prefix can be rotated without code edits. Same applies to `getStaticPaths` consumers and any hardcoded redirect target.
 
 **Operational checklist (lives in README, not executed by Claude):**
 
@@ -356,7 +356,7 @@ Phase 1 is delivered in three consecutive parts. Each new session reads `BRIEF.m
 - `src/data/session.ts` — types per the data model section + 10 exercises with clearly-marked `TODO` stub descriptions/tips/things-to-avoid + `exerciseBySlug` map.
 - `src/lib/queue.ts` — pure ops: shuffle within block, reorder within block (no cross-block), remove, blocked-mutation helper.
 - `src/lib/machine.ts` — full reducer per the state machine section, plus `msLeft` selector and an `initialState(initialQueue, removedSlugs, sessionStartedAt)` factory.
-- `src/lib/persistence.ts` — event log shape, `createActive` (used by Tweak in Part 2), `appendEvent`, `loadActive`, `replay`, `clearActive`, staleness (>6h) + schema-mismatch (unknown slug) handling.
+- `src/lib/persistence.ts` — event log shape, `createActive` (used by Start session in Part 2), `appendEvent`, `loadActive`, `replay`, `clearActive`, staleness (>6h) + schema-mismatch (unknown slug) handling.
 - `src/lib/storage.ts` — `gym:lastWorkedOutAt` read/write helpers.
 - Vitest config + tests for the full reducer matrix: GetReady→work; work→restSet→work; last-set-of-last-exercise → done; Blocked moves to N+1 and restarts at set 1; Blocked no-op on last; skipBack clamps within exercise; nudge ±15 (including negative-triggers-transition); pause anchor advance; visibility-during-work suspends anchor; visibility-during-rest elapses naturally; `endSession` → `done`; full event-log replay equivalence.
 - README stub with `pnpm dev` / `pnpm test` lines; full deploy section is deferred to Part 3.
@@ -369,30 +369,30 @@ Phase 1 is delivered in three consecutive parts. Each new session reads `BRIEF.m
 - `pnpm test` green; every reducer rule above has at least one test.
 - `pnpm dev` boots without errors (routes will be empty — that's expected).
 
-### Part 2 — Static UI: home, tweak, exercise show, done, stub session
+### Part 2 — Static UI: home, start, exercise show, done, stub session
 
 Assumes Part 1 is on disk. Reads `data/session.ts`, `lib/persistence.ts`, `lib/storage.ts` from Part 1.
 
 **Scope**
 
 - `src/layouts/Base.astro` + `src/styles/global.css`: dark tokens (`--bg`, `--fg`, `--accent-work`, `--accent-rest`, `--accent-warn`), large type, 64px+ tap targets, `100dvh`/`100svh` layouts, phase colors. Fonts can be system-stack here; self-hosted fonts land in Part 3. `Base.astro` `<head>` must include `<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">` (anti-indexing layer 3 — see _Access control & indexing_).
-- **Base-prefix discipline**: every internal navigation in this part — `<a href>` in Astro pages, links in `ExerciseList.svelte`, the Tweak "Let's go" handler's `window.location` assignment, the Done screen's "back to home", the entry-guard redirect to `/tweak` — must prefix with `import.meta.env.BASE_URL` (e.g. `` `${import.meta.env.BASE_URL}tweak` ``). Astro does not auto-prefix `href`. Centralize this if it helps (small `link.ts` helper) but every navigation site uses the helper, no hardcoded `/tweak` strings.
+- **Base-prefix discipline**: every internal navigation in this part — `<a href>` in Astro pages, links in `ExerciseList.svelte`, the Start session "Let's go" handler's `window.location` assignment, the Done screen's "back to home", the entry-guard redirect to `/start` — must prefix with `import.meta.env.BASE_URL` (e.g. `` `${import.meta.env.BASE_URL}start` ``). Astro does not auto-prefix `href`. Centralize this if it helps (small `link.ts` helper) but every navigation site uses the helper, no hardcoded `/start` strings.
 - `src/components/ExerciseList.svelte` — props for read-only vs editable; long-press drag-to-reorder within block (strength block above mobility block, no cross-block dragging); × remove; shuffle within block independently.
 - **→ Commit checkpoint 2.1 — "layout + list component":** `Base.astro`, `global.css`, and `ExerciseList.svelte` exist; `pnpm dev` renders without errors (pages still placeholder is fine). Stop and wait for the user to commit.
-- `src/pages/index.astro` — date, "last worked out X days ago" / "first session — let's go" line from `gym:lastWorkedOutAt`, big **Start session** CTA → `/tweak`, read-only `ExerciseList` with each row tappable to the show page, iOS install hint banner (UA + `navigator.standalone` detect, dismissable, persisted as `gym:iosHintDismissed`).
-- `src/pages/tweak.astro` — editable `ExerciseList`, **Shuffle** (within each block independently; two taps reshuffles), **Reset** (canonical order + selection from `data/session.ts`), **Let's go** (disabled with zero exercises; handler: prep the Web Audio unlock hook for Part 3 to wire into, call `persistence.createActive(finalQueue, removedSlugs)`, navigate to `/session`).
-- **→ Commit checkpoint 2.2 — "home + tweak":** Index and Tweak both render and wire to each other; "Let's go" writes `gym:activeSession` and navigates. Stop and wait for the user to commit.
+- `src/pages/index.astro` — date, "last worked out X days ago" / "first session — let's go" line from `gym:lastWorkedOutAt`, big **Start session** CTA → `/start`, read-only `ExerciseList` with each row tappable to the show page, iOS install hint banner (UA + `navigator.standalone` detect, dismissable, persisted as `gym:iosHintDismissed`).
+- `src/pages/start.astro` — editable `ExerciseList`, **Shuffle** (within each block independently; two taps reshuffles), **Reset** (canonical order + selection from `data/session.ts`), **Let's go** (disabled with zero exercises; handler: prep the Web Audio unlock hook for Part 3 to wire into, call `persistence.createActive(finalQueue, removedSlugs)`, navigate to `/session`).
+- **→ Commit checkpoint 2.2 — "home + start":** Index and Start session both render and wire to each other; "Let's go" writes `gym:activeSession` and navigates. Stop and wait for the user to commit.
 - `src/pages/exercise/[slug].astro` — `getStaticPaths` over all 10 exercises; name + pattern, sets × reps/duration, photo slot, gif slot, description, tips, things-to-avoid, back link. Inline-SVG placeholder when `photo`/`gif` is missing: pattern name centered on tinted background at final aspect ratio, so layout doesn't shift when real assets land.
 - `src/pages/done.astro` + `src/components/DoneScreen.svelte` — reads active log if present, computes wall-clock-minus-paused duration, writes `gym:lastWorkedOutAt`, clears active log, shows duration + completed-vs-removed count, big "back to home".
-- `src/pages/session.astro` — **stub only**: tiny client script checks active log, redirects to `/tweak` if absent, otherwise renders a "Timer coming in Part 3" placeholder. Keeps Tweak → Session navigation testable end-to-end.
+- `src/pages/session.astro` — **stub only**: tiny client script checks active log, redirects to `/start` if absent, otherwise renders a "Timer coming in Part 3" placeholder. Keeps Start session → Session navigation testable end-to-end.
 - **→ Commit checkpoint 2.3 — "Part 2 complete":** all show pages, done, and session stub render; full Part 2 verification list passes. Stop and wait for the user to commit before Part 3 begins (in a new session).
 
 **Verification (Part 2)**
 
-- `pnpm dev` renders index, tweak, all 10 exercise show pages, done, session stub at the `/g-PATHTOKEN/` base path. No console errors.
+- `pnpm dev` renders index, start, all 10 exercise show pages, done, session stub at the `/g-PATHTOKEN/` base path. No console errors.
 - View-source on any rendered page shows `<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">` in the head.
 - Grep `src/` for hardcoded `href="/` — should find none except inside `import.meta.env.BASE_URL` templates.
-- Tweak: long-press reorder works within block only, × removes, Shuffle reshuffles within blocks, Reset restores canonical state, "Let's go" writes `gym:activeSession` to localStorage and navigates to `/session`. With zero exercises, "Let's go" is disabled.
+- Start session: long-press reorder works within block only, × removes, Shuffle reshuffles within blocks, Reset restores canonical state, "Let's go" writes `gym:activeSession` to localStorage and navigates to `/session`. With zero exercises, "Let's go" is disabled.
 - Index "last worked out X days ago" reads `gym:lastWorkedOutAt`; "first session" line shows when absent.
 - Visit `/done` directly with a synthetic active log written to localStorage → `gym:lastWorkedOutAt` is updated and active log is cleared.
 - iOS install hint banner appears only in iOS Safari outside standalone mode; dismissal persists across reloads.
@@ -404,13 +404,13 @@ Assumes Parts 1 + 2 are on disk. Replaces the stub session page with the real ti
 
 **Scope**
 
-- **Carry-over from Part 2**: `src/components/TweakScreen.svelte` has stray scratchpad text after the closing `</style>` tag. Svelte treats anything outside `<script>` / `<style>` at the top level as template markup, so this will render as visible text at the bottom of the Tweak screen. Remove it as the first thing in this part and verify by loading `/tweak` in `pnpm dev`.
-- `src/lib/cues.ts` — Web Audio synthesized tones (rising chirp on work-end, descending on rest-end, 3-2-1 click beeps as `msLeft` crosses 3000/2000/1000, "done" chord on completion); `unlock()` called from Tweak's existing "Let's go" handler (wire into the Part 2 hook); `resume()` on every `visible`; Vibration API wrapper (no-op on iOS); Wake Lock acquire / re-acquire-on-visible / release-on-done-or-endSession-or-beforeunload.
-- **→ Commit checkpoint 3.1 — "side-effect layer":** `cues.ts` exists; the Tweak "Let's go" handler now invokes `unlock()`. App still builds with the Part 2 session stub in place. Stop and wait for the user to commit.
+- **Carry-over from Part 2**: `src/components/StartScreen.svelte` has stray scratchpad text after the closing `</style>` tag. Svelte treats anything outside `<script>` / `<style>` at the top level as template markup, so this will render as visible text at the bottom of the Start session screen. Remove it as the first thing in this part and verify by loading `/start` in `pnpm dev`.
+- `src/lib/cues.ts` — Web Audio synthesized tones (rising chirp on work-end, descending on rest-end, 3-2-1 click beeps as `msLeft` crosses 3000/2000/1000, "done" chord on completion); `unlock()` called from Start session's existing "Let's go" handler (wire into the Part 2 hook); `resume()` on every `visible`; Vibration API wrapper (no-op on iOS); Wake Lock acquire / re-acquire-on-visible / release-on-done-or-endSession-or-beforeunload.
+- **→ Commit checkpoint 3.1 — "side-effect layer":** `cues.ts` exists; the Start session "Let's go" handler now invokes `unlock()`. App still builds with the Part 2 session stub in place. Stop and wait for the user to commit.
 - `src/components/TimerScreen.svelte` — the island. rAF loop at ~100ms display refresh dispatching `{type:'tick'}` to the reducer; on `document.hidden === true` stop rAF and arm a single `setTimeout` for the next expected transition; dispatch `{type:'visibilityChange', hidden}` on both `visibilitychange` and `pagehide` (iOS standalone fires `pagehide`); re-request wake lock + `audioCtx.resume()` on `visible`; update `document.title` to `M:SS · WORK · {exercise}` (or REST / GET READY) each tick; render huge exercise name, phase label, countdown numerals, set X of Y, controls grid (play/pause centered + biggest, skip ±, ±15s nudge, **Blocked?**, ✕ End in a top corner with one-tap confirm → `endSession` + route to `/done`).
 - `src/components/PeekSheet.svelte` — bottom-sheet modal over the timer; timer keeps running behind; one-tap dismiss.
 - `src/components/ResumePrompt.svelte` — Astro-side gate on `session.astro` that offers Resume / Discard; Discard calls `clearActive`. Only after acknowledgment does `<TimerScreen client:only="svelte">` mount.
-- `src/pages/session.astro` — replace the Part 2 stub: entry-guard client script (redirect to `/tweak` if no active log) → `<ResumePrompt>` → conditional island mount.
+- `src/pages/session.astro` — replace the Part 2 stub: entry-guard client script (redirect to `/start` if no active log) → `<ResumePrompt>` → conditional island mount.
 - **→ Commit checkpoint 3.2 — "timer island":** end-to-end session runs in `pnpm dev` (GetReady → strength → mobility → done); pause/skip/nudge/Blocked all work; crash-recovery via ResumePrompt works. Stop and wait for the user to commit.
 - `@vite-pwa/astro` integration in `astro.config.mjs` per the PWA section above; `registerType: 'prompt'` so service-worker updates never auto-swap mid-session.
 - `public/icons/` — placeholder PWA icons (192, 512, 512-maskable). Simple SVG-derived PNGs are fine; user can replace later.
@@ -421,12 +421,12 @@ Assumes Parts 1 + 2 are on disk. Replaces the stub session page with the real ti
 
 **Verification (Part 3)**
 
-- End-to-end run from `/`: Start → Tweak → Let's go → 5s GetReady with 3-2-1 cues → strength block → mobility block → done. Audio plays, haptic fires on Android, wake lock holds.
+- End-to-end run from `/`: Start → Start session → Let's go → 5s GetReady with 3-2-1 cues → strength block → mobility block → done. Audio plays, haptic fires on Android, wake lock holds.
 - Pause picks up where it left off; background-during-work suspends the countdown; background-during-rest elapses naturally.
 - **Blocked?** moves current exercise to N+1, transitions to inter-exercise rest, restarts blocked exercise at set 1 on return; Blocked on last exercise is a no-op.
 - Skip back clamps within current exercise; nudge ±15 works; nudging into ≤0 ms triggers a transition equivalent to skip forward.
 - ✕ End mid-session routes to `/done` and clears the active log.
-- **Crash recovery**: start session, advance a few phases, force-quit the tab/app, reopen `/session` → ResumePrompt offers the correct exercise + phase + remaining time. Discard wipes the log; direct visit to `/session` with no log redirects to `/tweak`.
+- **Crash recovery**: start session, advance a few phases, force-quit the tab/app, reopen `/session` → ResumePrompt offers the correct exercise + phase + remaining time. Discard wipes the log; direct visit to `/session` with no log redirects to `/start`.
 - **PWA**: manifest detected at `/g-PATHTOKEN/manifest.webmanifest`, `start_url` and `scope` both `/g-PATHTOKEN/`, install prompt available (or iOS Add-to-Home-Screen with the hint banner). Installed app loads with airplane mode on and runs a full session offline.
 - **Access control (manual against the deployed site, before the user installs)**:
   - `curl -sI https://gym.rocketzip.com.au/g-PATHTOKEN/` returns `401 Unauthorized` without credentials, and includes `X-Robots-Tag: noindex, ...`.
