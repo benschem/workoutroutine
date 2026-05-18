@@ -39,16 +39,43 @@
     hasSession = true;
     const location = getLastLocation();
     setLastWorkedOutAt(now);
+    const entries = buildEntries(persisted, state.completed, location);
     appendSessionRecord({
       at: now,
       location,
       durationMs: totalMs,
       completedCount,
       removedCount,
+      entries,
     });
     runProgression(persisted, state.completed, location, now);
     clearActive();
   });
+
+  function buildEntries(
+    persisted: PersistedSession,
+    completedSlugs: string[],
+    location: 'gym' | 'home'
+  ) {
+    const actuals = persisted.actuals ?? {};
+    const out = [] as { slug: string; weightKg?: number; reps: number }[];
+    for (const slug of completedSlugs) {
+      const ex = exerciseBySlug[slug];
+      if (!ex || ex.reps == null) continue;
+      const actual = actuals[slug] ?? {};
+      const reps = actual.reps ?? ex.reps;
+      const prescribedWeight =
+        getWorkingWeight(slug, location) ?? ex.startingWeightKg;
+      const weight = actual.weightKg ?? prescribedWeight;
+      const entry: { slug: string; weightKg?: number; reps: number } = {
+        slug,
+        reps,
+      };
+      if (typeof weight === 'number') entry.weightKg = weight;
+      out.push(entry);
+    }
+    return out;
+  }
 
   function runProgression(
     persisted: PersistedSession,

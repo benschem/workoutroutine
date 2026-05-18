@@ -18,12 +18,19 @@ export type StoredOutcome = {
   at: number;
 };
 
+export type SessionEntry = {
+  slug: string;
+  weightKg?: number;
+  reps: number;
+};
+
 export type SessionRecord = {
   at: number;
   location: Location;
   durationMs: number;
   completedCount: number;
   removedCount: number;
+  entries?: SessionEntry[];
 };
 
 function getStorage(): Storage | null {
@@ -81,16 +88,47 @@ export function getSessionHistory(): SessionRecord[] {
   try {
     const parsed = JSON.parse(stored);
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (r): r is SessionRecord =>
-        r != null &&
-        typeof r === 'object' &&
-        typeof r.at === 'number' &&
-        (r.location === 'gym' || r.location === 'home') &&
-        typeof r.durationMs === 'number' &&
-        typeof r.completedCount === 'number' &&
-        typeof r.removedCount === 'number'
-    );
+    const out: SessionRecord[] = [];
+    for (const r of parsed) {
+      if (
+        r == null ||
+        typeof r !== 'object' ||
+        typeof r.at !== 'number' ||
+        (r.location !== 'gym' && r.location !== 'home') ||
+        typeof r.durationMs !== 'number' ||
+        typeof r.completedCount !== 'number' ||
+        typeof r.removedCount !== 'number'
+      ) {
+        continue;
+      }
+      const rec: SessionRecord = {
+        at: r.at,
+        location: r.location,
+        durationMs: r.durationMs,
+        completedCount: r.completedCount,
+        removedCount: r.removedCount,
+      };
+      if (Array.isArray(r.entries)) {
+        const entries: SessionEntry[] = [];
+        for (const e of r.entries) {
+          if (
+            e != null &&
+            typeof e === 'object' &&
+            typeof e.slug === 'string' &&
+            typeof e.reps === 'number' &&
+            (e.weightKg === undefined ||
+              (typeof e.weightKg === 'number' && Number.isFinite(e.weightKg)))
+          ) {
+            const entry: SessionEntry = { slug: e.slug, reps: e.reps };
+            if (typeof e.weightKg === 'number') entry.weightKg = e.weightKg;
+            entries.push(entry);
+          }
+        }
+        rec.entries = entries;
+      }
+      out.push(rec);
+    }
+    return out;
   } catch {
     return [];
   }

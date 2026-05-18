@@ -52,6 +52,16 @@ const videoSideHref = exercise.videoSide ? link(exercise.videoSide) : null;
       <p class="muted show-timing">{formatTiming(exercise)}</p>
     </section>
 
+    <section
+      class="show-section recent"
+      id="recent-history"
+      data-slug={exercise.slug}
+      hidden
+    >
+      <h2 class="label-section">Recent</h2>
+      <ul class="recent-list" id="recent-list"></ul>
+    </section>
+
     <div class="show-assets">
       {videoFrontHref ? (
         <div class="asset asset--video">
@@ -113,6 +123,68 @@ const videoSideHref = exercise.videoSide ? link(exercise.videoSide) : null;
     <a href={homeHref} class="btn btn--ghost mt-auto show-back-btn">Back to home</a>
   </main>
 </Base>
+
+<script>
+  import { getSessionHistory } from '@/lib/storage';
+
+  const RECENT_LIMIT = 15;
+
+  const section = document.getElementById('recent-history');
+  const list = document.getElementById('recent-list');
+  if (section && list) {
+    const slug = section.dataset.slug;
+    if (slug) {
+      const rows: { at: number; weightKg?: number; reps: number; location: 'gym' | 'home' }[] = [];
+      for (const record of getSessionHistory()) {
+        const entries = record.entries ?? [];
+        for (const entry of entries) {
+          if (entry.slug === slug) {
+            rows.push({
+              at: record.at,
+              weightKg: entry.weightKg,
+              reps: entry.reps,
+              location: record.location,
+            });
+          }
+        }
+      }
+      rows.sort((a, b) => b.at - a.at);
+      const trimmed = rows.slice(0, RECENT_LIMIT);
+
+      if (trimmed.length > 0) {
+        const fmtDate = (at: number) => {
+          const d = new Date(at);
+          const month = d.toLocaleDateString(undefined, { month: 'short' });
+          const day = String(d.getDate()).padStart(2, ' ');
+          return `${month} ${day}`;
+        };
+        const fmtSpec = (weightKg: number | undefined, reps: number) =>
+          weightKg != null ? `${weightKg} × ${reps}` : `${reps} reps`;
+
+        for (const row of trimmed) {
+          const li = document.createElement('li');
+          li.className = 'recent-row';
+
+          const date = document.createElement('span');
+          date.className = 'recent-date';
+          date.textContent = fmtDate(row.at);
+
+          const spec = document.createElement('span');
+          spec.className = 'recent-spec';
+          spec.textContent = fmtSpec(row.weightKg, row.reps);
+
+          const loc = document.createElement('span');
+          loc.className = 'recent-loc';
+          loc.textContent = row.location;
+
+          li.append(date, spec, loc);
+          list.append(li);
+        }
+        section.removeAttribute('hidden');
+      }
+    }
+  }
+</script>
 
 <style>
   .show {
@@ -178,6 +250,31 @@ const videoSideHref = exercise.videoSide ? link(exercise.videoSide) : null;
   }
   .show-back-btn {
     margin-top: var(--space-2);
+  }
+  .recent-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .recent-row {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: baseline;
+    gap: var(--space-2);
+    padding: 4px 0;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    color: var(--dim);
+    letter-spacing: 0;
+  }
+  .recent-spec {
+    color: var(--fg);
+  }
+  .recent-loc {
+    color: var(--dim);
+    opacity: 0.6;
   }
   .swap-intro {
     font-size: 0.9rem;
