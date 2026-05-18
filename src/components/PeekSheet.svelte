@@ -10,6 +10,7 @@
   let { exercise, onDismiss }: Props = $props();
 
   const videoFrontHref = exercise.videoFront ? link(exercise.videoFront) : null;
+  const videoSideHref = exercise.videoSide ? link(exercise.videoSide) : null;
   const isStubDescription = exercise.description.startsWith('TODO:');
 
   function handleBackdropClick(event: MouseEvent) {
@@ -39,9 +40,13 @@
     </header>
 
     {#if videoFrontHref}
-      <div class="asset" style="aspect-ratio: 1/1">
+      <div class="asset asset--video">
         <!-- svelte-ignore a11y_media_has_caption -->
         <video src={videoFrontHref} autoplay muted loop playsinline></video>
+        {#if videoSideHref}
+          <!-- svelte-ignore a11y_media_has_caption -->
+          <video src={videoSideHref} autoplay muted loop playsinline></video>
+        {/if}
       </div>
     {:else}
       <div class="placeholder placeholder--gif">

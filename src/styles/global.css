@@ -432,6 +432,7 @@ svg {
   background: var(--surface);
   border: 1px solid var(--border);
   overflow: hidden;
+  flex: 0 0 auto;
 }
 .asset img,
 .asset video {
