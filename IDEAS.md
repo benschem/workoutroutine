@@ -15,14 +15,6 @@ Each session below is atomic — pick one up, ship it, stop. Sessions are ordere
 
 ---
 
-## Session 6 — Home additions
-
-Pre-session context and resume affordance on the home screen.
-
-- Estimated session duration shown up front ("~37 min · 10 exercises")
-- Active-session resume banner — surface in-progress session on home (the resume prompt currently only shows once you reach /session)
-- Mini chart of last N sessions duration
-
 ## Session 7 — Countdown identity & phase chrome
 
 The timer numerals are the visual signature of the app. Make them carry it.
