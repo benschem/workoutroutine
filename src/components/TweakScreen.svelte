@@ -40,17 +40,12 @@
     queue = shuffleBlock(queue, block);
   }
 
-  function handleReset() {
-    queue = buildInitialQueue(location);
-    inactiveSlugs = new Set();
-  }
-
   function handleLocation(next: Location) {
     if (next === location) return;
     location = next;
     setLastLocation(next);
     // Flipping is a context switch: reset to canonical order for the new
-    // location and drop any prior edits, same effect as Reset.
+    // location and drop any prior edits.
     queue = buildInitialQueue(next);
     inactiveSlugs = new Set();
   }
@@ -106,12 +101,6 @@
     onShuffleBlock={handleShuffleBlock}
   />
 
-  <div class="tweak-controls">
-    <button class="btn btn--ghost" type="button" onclick={handleReset}>
-      Reset
-    </button>
-  </div>
-
   <button
     class="btn btn--primary btn--xl tweak-go"
     type="button"
@@ -123,7 +112,7 @@
     {:else}
       <span class="tweak-go-label">Let’s go</span>
       <span class="tweak-go-sep" aria-hidden="true">·</span>
-      <span class="tweak-go-duration">~{durationMin} min</span>
+      <span class="tweak-go-duration">{durationMin} min</span>
     {/if}
   </button>
 </div>
@@ -166,17 +155,6 @@
     color: var(--fg);
   }
 
-  .tweak-controls {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: var(--space-2);
-    margin-top: var(--space-1);
-  }
-  .tweak-controls .btn {
-    min-height: 56px;
-    font-size: 1rem;
-    padding: var(--space-2) var(--space-3);
-  }
   .tweak-go {
     margin-top: var(--space-1);
     display: inline-flex;
