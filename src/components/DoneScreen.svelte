@@ -3,7 +3,6 @@
     loadActive,
     clearActive,
     replay,
-    computeEffectiveDuration,
     type PersistedSession,
   } from '@/lib/persistence';
   import {
@@ -49,7 +48,6 @@
     'spinal segmentation': 'spine',
   };
 
-  let totalMs = $state<number | null>(null);
   let completedCount = $state(0);
   let removedCount = $state(0);
   let hasSession = $state(false);
@@ -67,7 +65,6 @@
     const persisted: PersistedSession = result.persisted;
     const state = result.status === 'ok' ? result.state : replay(persisted);
     const now = Date.now();
-    totalMs = computeEffectiveDuration(persisted, now);
     completedCount = state.completed.length;
     removedCount = persisted.removedSlugs.length;
     hasSession = true;
@@ -77,7 +74,6 @@
     appendSessionRecord({
       at: now,
       location,
-      durationMs: totalMs,
       completedCount,
       removedCount,
       entries,
@@ -184,19 +180,12 @@
     }
   }
 
-  function formatDuration(ms: number): string {
-    const totalSec = Math.max(0, Math.floor(ms / 1000));
-    const min = Math.floor(totalSec / 60);
-    const sec = totalSec % 60;
-    return `${min}:${String(sec).padStart(2, '0')}`;
-  }
-
   function coverageLine(patterns: Pattern[]): string {
     return patterns.map((p) => `${PATTERN_LABEL[p]} ✓`).join('  ');
   }
 </script>
 
-{#if hasSession && totalMs !== null}
+{#if hasSession}
   <section class="done-body">
     {#if strengthRows.length === 0 && mobilityRows.length === 0}
       <p class="muted">Nothing completed.</p>
@@ -237,9 +226,6 @@
     {/if}
 
     <p class="stats-line">
-      <span class="stats-label">Total</span>
-      <span class="stats-value">{formatDuration(totalMs)}</span>
-      <span class="stats-sep" aria-hidden="true">·</span>
       <span>{completedCount} done</span>
       {#if removedCount > 0}
         <span class="stats-sep" aria-hidden="true">·</span>
@@ -343,18 +329,6 @@
     font-family: var(--font-mono);
     font-size: 0.95rem;
     color: var(--muted);
-  }
-  .stats-label {
-    text-transform: uppercase;
-    letter-spacing: 0.2em;
-    font-size: 0.72rem;
-    font-weight: 800;
-  }
-  .stats-value {
-    color: var(--fg);
-    font-weight: 800;
-    font-size: 1.25rem;
-    letter-spacing: -0.02em;
   }
   .stats-sep {
     color: var(--dim);

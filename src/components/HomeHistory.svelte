@@ -44,11 +44,6 @@
     return loc === 'gym' ? 'Gym' : 'Home';
   }
 
-  function formatDuration(ms: number): string {
-    const minutes = Math.max(0, Math.round(ms / 60_000));
-    return `${minutes} min`;
-  }
-
   function onDelete(row: SessionRecord) {
     deleteSessionRecord(row.at);
     history = history.filter((r) => r.at !== row.at);
@@ -90,8 +85,6 @@
             <span class="log-date">{formatRowDate(row.at)}</span>
             <span class="log-sep" aria-hidden="true">·</span>
             <span class="log-loc">{formatLocation(row.location)}</span>
-            <span class="log-sep" aria-hidden="true">·</span>
-            <span class="log-dur">{formatDuration(row.durationMs)}</span>
             {#if editing}
               <button
                 type="button"
@@ -175,8 +168,7 @@
     opacity: 0.6;
   }
   .log-date,
-  .log-loc,
-  .log-dur {
+  .log-loc {
     white-space: nowrap;
   }
   .row-delete {

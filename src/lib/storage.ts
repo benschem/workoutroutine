@@ -27,7 +27,6 @@ export type SessionEntry = {
 export type SessionRecord = {
   at: number;
   location: Location;
-  durationMs: number;
   completedCount: number;
   removedCount: number;
   entries?: SessionEntry[];
@@ -95,7 +94,6 @@ export function getSessionHistory(): SessionRecord[] {
         typeof r !== 'object' ||
         typeof r.at !== 'number' ||
         (r.location !== 'gym' && r.location !== 'home') ||
-        typeof r.durationMs !== 'number' ||
         typeof r.completedCount !== 'number' ||
         typeof r.removedCount !== 'number'
       ) {
@@ -104,7 +102,6 @@ export function getSessionHistory(): SessionRecord[] {
       const rec: SessionRecord = {
         at: r.at,
         location: r.location,
-        durationMs: r.durationMs,
         completedCount: r.completedCount,
         removedCount: r.removedCount,
       };

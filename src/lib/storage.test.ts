@@ -37,7 +37,6 @@ function record(overrides: Partial<SessionRecord> = {}): SessionRecord {
   return {
     at: NOW,
     location: 'gym',
-    durationMs: 24 * 60 * 1000,
     completedCount: 5,
     removedCount: 0,
     ...overrides,
@@ -96,7 +95,6 @@ describe('session history', () => {
         {
           at: NOW,
           location: 'gym',
-          durationMs: 1,
           completedCount: 1,
           removedCount: 0,
         },
