@@ -163,23 +163,56 @@
     return null;
   }
 
-  function setCountText(s: State): string {
+  type DotsInfo = {
+    total: number;
+    completedCount: number;
+    activeIndex: number | null;
+  };
+
+  function setDotsInfo(s: State): DotsInfo | null {
     const ex = displayedExercise(s);
-    if (!ex) return '';
+    if (!ex) return null;
     const { phase } = s;
     if (phase.kind === 'getReady') {
-      return `First up · ${ex.name}`;
+      return { total: ex.sets, completedCount: 0, activeIndex: null };
     }
     if (phase.kind === 'work') {
-      return `Set ${phase.setNumber} of ${ex.sets}`;
+      return {
+        total: ex.sets,
+        completedCount: phase.setNumber - 1,
+        activeIndex: phase.setNumber - 1,
+      };
     }
     if (phase.kind === 'restBetweenSets') {
-      return `Set ${phase.setNumber} of ${ex.sets} done`;
+      return {
+        total: ex.sets,
+        completedCount: phase.setNumber,
+        activeIndex: null,
+      };
     }
     if (phase.kind === 'restBetweenExercises') {
-      return `Up next`;
+      return { total: ex.sets, completedCount: 0, activeIndex: null };
     }
-    return '';
+    return null;
+  }
+
+  function setDotsLabel(info: DotsInfo, s: State): string {
+    const { phase } = s;
+    if (phase.kind === 'work') {
+      return `Set ${phase.setNumber} of ${info.total} in progress`;
+    }
+    if (phase.kind === 'restBetweenSets') {
+      return `Set ${phase.setNumber} of ${info.total} complete`;
+    }
+    return `${info.total} sets ahead`;
+  }
+
+  function nextExerciseName(s: State): string | null {
+    const { phase, queue } = s;
+    if (phase.kind !== 'restBetweenSets') return null;
+    const next = queue[phase.queueIndex + 1];
+    if (!next) return null;
+    return exerciseBySlug[next.slug]?.name ?? null;
   }
 
   function repsText(s: State): string | null {
@@ -224,7 +257,13 @@
   const phaseClass = $derived(
     machineState ? phaseAccent(machineState.phase) : '',
   );
-  const setText = $derived(machineState ? setCountText(machineState) : '');
+  const dots = $derived(machineState ? setDotsInfo(machineState) : null);
+  const dotsLabel = $derived(
+    dots && machineState ? setDotsLabel(dots, machineState) : '',
+  );
+  const upNextName = $derived(
+    machineState ? nextExerciseName(machineState) : null,
+  );
   const reps = $derived(machineState ? repsText(machineState) : null);
   const weight = $derived(machineState ? weightText(machineState) : null);
   const timeText = $derived(
@@ -586,7 +625,7 @@
       <button class="exercise-btn" type="button" onclick={openPeek}>
         <span class="exercise-name">{exerciseName}</span>
         <span class="peek-icon" aria-hidden="true">
-          <svg viewBox="0 0 20 20" width="20" height="20">
+          <svg viewBox="0 0 20 20" width="22" height="22">
             <circle
               cx="10"
               cy="10"
@@ -595,40 +634,63 @@
               stroke="currentColor"
               stroke-width="1.5"
             />
-            <circle cx="10" cy="6" r="1" fill="currentColor" />
+            <circle cx="10" cy="6" r="1.2" fill="currentColor" />
             <path
               d="M10 9v6"
               stroke="currentColor"
-              stroke-width="1.5"
+              stroke-width="1.8"
               stroke-linecap="round"
             />
           </svg>
         </span>
       </button>
 
-      {#if specTappable}
-        <button class="meta meta-btn" type="button" onclick={openActual}>
-          <span>{setText}</span>
+      {#if dots}
+        {#if specTappable}
+          <button
+            class="set-row set-row--btn"
+            type="button"
+            onclick={openActual}
+            aria-label="{dotsLabel} — tap to edit"
+          >
+            <span class="set-dots" aria-hidden="true">
+              {#each Array(dots.total) as _, i}
+                <span
+                  class="set-dot"
+                  class:is-done={i < dots.completedCount &&
+                    dots.activeIndex !== i}
+                  class:is-active={dots.activeIndex === i}
+                ></span>
+              {/each}
+            </span>
+            <span class="set-row-chev" aria-hidden="true">▾</span>
+          </button>
+        {:else}
+          <p class="set-row" aria-label={dotsLabel}>
+            <span class="set-dots" aria-hidden="true">
+              {#each Array(dots.total) as _, i}
+                <span
+                  class="set-dot"
+                  class:is-done={i < dots.completedCount &&
+                    dots.activeIndex !== i}
+                  class:is-active={dots.activeIndex === i}
+                ></span>
+              {/each}
+            </span>
+          </p>
+        {/if}
+      {/if}
+
+      {#if reps || weight}
+        <p class="rep-line">
           {#if weight}
+            <span class="rep-weight">{weight}</span>
+          {/if}
+          {#if weight && reps}
             <span class="meta-sep">·</span>
-            <span class="meta-weight">{weight}</span>
           {/if}
           {#if reps}
-            <span class="meta-sep">·</span>
-            <span class="meta-reps">{reps}</span>
-          {/if}
-          <span class="meta-chev" aria-hidden="true">▾</span>
-        </button>
-      {:else}
-        <p class="meta">
-          <span>{setText}</span>
-          {#if weight}
-            <span class="meta-sep">·</span>
-            <span class="meta-weight">{weight}</span>
-          {/if}
-          {#if reps}
-            <span class="meta-sep">·</span>
-            <span class="meta-reps">{reps}</span>
+            <span class="rep-reps">{reps}</span>
           {/if}
         </p>
       {/if}
@@ -636,6 +698,13 @@
       <p class="countdown" aria-live="polite" bind:this={countdownEl}>
         {timeText}
       </p>
+
+      {#if upNextName}
+        <p class="up-next" aria-label="Up next: {upNextName}">
+          <span class="up-next-label">Up next</span>
+          <span class="up-next-name">{upNextName}</span>
+        </p>
+      {/if}
 
       {#if exercisePattern}
         <p class="muted pattern-line">fills {exercisePattern}</p>
@@ -816,14 +885,22 @@
 
   .exercise-btn {
     background: transparent;
-    border: none;
+    border: 1px solid var(--border);
     color: inherit;
-    padding: var(--space-1);
+    padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
+    border-radius: var(--radius-pill);
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
     max-width: 100%;
     min-height: 44px;
+    transition:
+      background 120ms ease,
+      border-color 120ms ease;
+  }
+  .exercise-btn:active {
+    background: var(--surface);
+    border-color: var(--border-strong);
   }
   .exercise-name {
     font-size: clamp(1.6rem, 7vw, 2.1rem);
@@ -845,45 +922,107 @@
     color: var(--fg);
   }
 
-  .meta {
+  .set-row {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    min-height: 32px;
+    margin: 0;
+  }
+  .set-row--btn {
+    background: transparent;
+    border: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    border-radius: var(--radius-pill);
+    transition: background 120ms ease;
+  }
+  .set-row--btn:active {
+    background: var(--surface);
+  }
+  .set-row-chev {
+    color: var(--dim);
     font-size: 0.85rem;
+    line-height: 1;
+  }
+
+  .set-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .set-dot {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 1.5px solid var(--dim);
+    background: transparent;
+    flex-shrink: 0;
+    transition:
+      background 120ms ease,
+      border-color 120ms ease;
+  }
+  .set-dot.is-done {
+    background: var(--phase);
+    border-color: var(--phase);
+    opacity: 0.6;
+  }
+  .set-dot.is-active {
+    background: var(--phase);
+    border-color: var(--phase);
+    outline: 2px solid var(--phase);
+    outline-offset: 3px;
+  }
+
+  .rep-line {
+    font-size: 0.95rem;
     color: var(--muted);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    letter-spacing: 0.04em;
     font-weight: 700;
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
-  }
-  .meta-btn {
-    background: transparent;
-    border: none;
-    color: inherit;
-    padding: 2px var(--space-1);
-    font: inherit;
-    letter-spacing: inherit;
-    text-transform: inherit;
-    cursor: pointer;
-    min-height: 32px;
-  }
-  .meta-btn:active {
-    opacity: 0.7;
-  }
-  .meta-chev {
-    margin-left: 4px;
-    color: var(--dim);
-    font-size: 0.9em;
+    margin: 0;
   }
   .meta-sep {
     color: var(--dim);
   }
-  .meta-reps {
+  .rep-weight,
+  .rep-reps {
     color: var(--phase);
-    font-weight: 700;
+    font-weight: 800;
+    letter-spacing: -0.005em;
   }
-  .meta-weight {
-    color: var(--phase);
+
+  .up-next {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    padding: 6px var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    margin: 0;
+    max-width: 100%;
+  }
+  .up-next-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--dim);
+    font-weight: 800;
+  }
+  .up-next-name {
+    font-size: 0.95rem;
+    color: var(--fg);
     font-weight: 700;
+    letter-spacing: -0.01em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
   }
 
   .countdown {
