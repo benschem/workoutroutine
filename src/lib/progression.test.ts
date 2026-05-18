@@ -6,70 +6,103 @@ const SLUG = 'goblet-squat';
 describe('evaluate', () => {
   it('hit at prescription → progress', () => {
     expect(
-      evaluate(SLUG, 'gym', { weightKg: 20, reps: 8 }, { weightKg: 20, reps: 8 }, [])
+      evaluate(
+        SLUG,
+        'gym',
+        { weightKg: 20, reps: 8 },
+        { weightKg: 20, reps: 8 },
+        [],
+      ),
     ).toBe('progress');
   });
 
   it('exceeded prescription → progress', () => {
     expect(
-      evaluate(SLUG, 'gym', { weightKg: 20, reps: 8 }, { weightKg: 22.5, reps: 10 }, [
-        'hold',
-      ])
+      evaluate(
+        SLUG,
+        'gym',
+        { weightKg: 20, reps: 8 },
+        { weightKg: 22.5, reps: 10 },
+        ['hold'],
+      ),
     ).toBe('progress');
   });
 
   it('reps short → hold (no prior)', () => {
     expect(
-      evaluate(SLUG, 'gym', { weightKg: 20, reps: 8 }, { weightKg: 20, reps: 6 }, [])
+      evaluate(
+        SLUG,
+        'gym',
+        { weightKg: 20, reps: 8 },
+        { weightKg: 20, reps: 6 },
+        [],
+      ),
     ).toBe('hold');
   });
 
   it('weight short → hold (no prior)', () => {
     expect(
-      evaluate(SLUG, 'gym', { weightKg: 20, reps: 8 }, { weightKg: 17.5, reps: 8 }, [])
+      evaluate(
+        SLUG,
+        'gym',
+        { weightKg: 20, reps: 8 },
+        { weightKg: 17.5, reps: 8 },
+        [],
+      ),
     ).toBe('hold');
   });
 
   it('miss after prior hold → deload-suggested', () => {
     expect(
-      evaluate(SLUG, 'gym', { weightKg: 20, reps: 8 }, { weightKg: 20, reps: 6 }, [
-        'hold',
-      ])
+      evaluate(
+        SLUG,
+        'gym',
+        { weightKg: 20, reps: 8 },
+        { weightKg: 20, reps: 6 },
+        ['hold'],
+      ),
     ).toBe('deload-suggested');
   });
 
   it('miss after prior deload-suggested → deload-suggested', () => {
     expect(
-      evaluate(SLUG, 'gym', { weightKg: 20, reps: 8 }, { weightKg: 20, reps: 6 }, [
-        'deload-suggested',
-        'hold',
-      ])
+      evaluate(
+        SLUG,
+        'gym',
+        { weightKg: 20, reps: 8 },
+        { weightKg: 20, reps: 6 },
+        ['deload-suggested', 'hold'],
+      ),
     ).toBe('deload-suggested');
   });
 
   it('miss after prior progress → hold (the streak resets)', () => {
     expect(
-      evaluate(SLUG, 'gym', { weightKg: 20, reps: 8 }, { weightKg: 20, reps: 6 }, [
-        'progress',
-      ])
+      evaluate(
+        SLUG,
+        'gym',
+        { weightKg: 20, reps: 8 },
+        { weightKg: 20, reps: 6 },
+        ['progress'],
+      ),
     ).toBe('hold');
   });
 
   it('bodyweight: hit reps → progress (no weight involved)', () => {
     expect(evaluate('push-up', 'home', { reps: 8 }, { reps: 8 }, [])).toBe(
-      'progress'
+      'progress',
     );
   });
 
   it('bodyweight: short reps → hold', () => {
     expect(evaluate('push-up', 'home', { reps: 8 }, { reps: 6 }, [])).toBe(
-      'hold'
+      'hold',
     );
   });
 
   it('default-prescription (no actual) → treated as hit', () => {
     expect(evaluate(SLUG, 'gym', { weightKg: 20, reps: 8 }, {}, [])).toBe(
-      'progress'
+      'progress',
     );
   });
 });

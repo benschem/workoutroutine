@@ -76,7 +76,9 @@ describe('queue', () => {
       .slice(0, STRENGTH_COUNT)
       .map((entry) => entry.slug)
       .sort();
-    const originalStrengthSlugs = strength.map((exercise) => exercise.slug).sort();
+    const originalStrengthSlugs = strength
+      .map((exercise) => exercise.slug)
+      .sort();
     expect(shuffledStrengthSlugs).toEqual(originalStrengthSlugs);
   });
 
@@ -129,7 +131,8 @@ function mulberry32(seed: number) {
     internalState = (internalState + 0x6d2b79f5) >>> 0;
     let scrambled = internalState;
     scrambled = Math.imul(scrambled ^ (scrambled >>> 15), scrambled | 1);
-    scrambled ^= scrambled + Math.imul(scrambled ^ (scrambled >>> 7), scrambled | 61);
+    scrambled ^=
+      scrambled + Math.imul(scrambled ^ (scrambled >>> 7), scrambled | 61);
     return ((scrambled ^ (scrambled >>> 14)) >>> 0) / 4294967296;
   };
 }

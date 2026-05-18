@@ -15,7 +15,7 @@ pnpm build    # → dist/
 pnpm preview  # serve the built dist/
 ```
 
-The dev URL includes the obscure path prefix (`/g-PATHTOKEN/`). The bare root returns 404 — that's intentional, see *Access control* below.
+The dev URL includes the obscure path prefix (`/g-PATHTOKEN/`). The bare root returns 404 — that's intentional, see _Access control_ below.
 
 ## What's in the box
 
@@ -39,27 +39,36 @@ The app is hosted alongside the existing Plausible setup on the same droplet. Bu
 ### One-time setup (Caddy)
 
 1. **Pick a fresh path token**:
+
    ```sh
    openssl rand -hex 6
    ```
+
    Set the result as `BASE` in [`astro.config.mjs`](./astro.config.mjs) (replace the literal `g-PATHTOKEN`). Rebuild + rsync + re-pin the home-screen icon to rotate later.
 
 2. **Generate a bcrypt password hash**:
+
    ```sh
    caddy hash-password
    ```
+
    It prompts for the password and prints a `$2a$14$…` hash. Store this hash somewhere safe (1Password etc.) — you'll paste it into the systemd drop-in below.
 
 3. **Make the hash available to Caddy on the droplet**:
+
    ```sh
    sudo systemctl edit caddy
    ```
+
    Add:
+
    ```
    [Service]
    Environment="GYM_BASIC_AUTH_HASH=$2a$14$replace-with-real-hash"
    ```
+
    Then:
+
    ```sh
    sudo systemctl daemon-reload
    sudo systemctl restart caddy

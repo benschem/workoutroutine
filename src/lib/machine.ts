@@ -40,7 +40,7 @@ export type PersistableAction = Exclude<Action, { type: 'tick' }>;
 export function initialState(
   queue: QueueSlug[],
   removedSlugs: string[],
-  sessionStartedAt: number
+  sessionStartedAt: number,
 ): State {
   return {
     sessionStartedAt,
@@ -143,7 +143,7 @@ function enterPhase(
   state: State,
   phase: Phase,
   durationMs: number,
-  nowMs: number
+  nowMs: number,
 ): State {
   return {
     ...state,
@@ -158,7 +158,8 @@ function advance(state: State, nowMs: number): State {
   const transition = nextPhase(state);
   if (!transition) return state;
   const completed =
-    transition.completedSlug && !state.completed.includes(transition.completedSlug)
+    transition.completedSlug &&
+    !state.completed.includes(transition.completedSlug)
       ? [...state.completed, transition.completedSlug]
       : state.completed;
   return {
@@ -210,7 +211,8 @@ export function reduce(state: State, action: Action, nowMs: number): State {
         return enterPhase(state, phase, session.getReadySeconds * 1000, nowMs);
       }
       if (phase.kind === 'work') {
-        const currentExercise = exerciseBySlug[state.queue[phase.queueIndex]!.slug]!;
+        const currentExercise =
+          exerciseBySlug[state.queue[phase.queueIndex]!.slug]!;
         if (phase.setNumber > 1) {
           return enterPhase(
             state,
@@ -220,13 +222,19 @@ export function reduce(state: State, action: Action, nowMs: number): State {
               setNumber: phase.setNumber - 1,
             },
             currentExercise.restSeconds * 1000,
-            nowMs
+            nowMs,
           );
         }
-        return enterPhase(state, phase, currentExercise.workSeconds * 1000, nowMs);
+        return enterPhase(
+          state,
+          phase,
+          currentExercise.workSeconds * 1000,
+          nowMs,
+        );
       }
       if (phase.kind === 'restBetweenSets') {
-        const currentExercise = exerciseBySlug[state.queue[phase.queueIndex]!.slug]!;
+        const currentExercise =
+          exerciseBySlug[state.queue[phase.queueIndex]!.slug]!;
         return enterPhase(
           state,
           {
@@ -235,16 +243,17 @@ export function reduce(state: State, action: Action, nowMs: number): State {
             setNumber: phase.setNumber,
           },
           currentExercise.workSeconds * 1000,
-          nowMs
+          nowMs,
         );
       }
       if (phase.kind === 'restBetweenExercises') {
-        const upcomingExercise = exerciseBySlug[state.queue[phase.queueIndex]!.slug]!;
+        const upcomingExercise =
+          exerciseBySlug[state.queue[phase.queueIndex]!.slug]!;
         return enterPhase(
           state,
           phase,
           session.restBetweenExercisesSeconds[upcomingExercise.block] * 1000,
-          nowMs
+          nowMs,
         );
       }
       return state;
@@ -259,7 +268,8 @@ export function reduce(state: State, action: Action, nowMs: number): State {
 
     case 'blocked': {
       const phase = state.phase;
-      if (phase.kind !== 'work' && phase.kind !== 'restBetweenSets') return state;
+      if (phase.kind !== 'work' && phase.kind !== 'restBetweenSets')
+        return state;
       const currentIndex = phase.queueIndex;
       if (currentIndex >= state.queue.length - 1) return state;
       const mutatedQueue = state.queue.slice();

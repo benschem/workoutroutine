@@ -351,7 +351,10 @@
     border-radius: var(--radius-pill);
     background: transparent;
     flex: 0 0 auto;
-    transition: color 120ms ease, border-color 120ms ease, background 120ms ease;
+    transition:
+      color 120ms ease,
+      border-color 120ms ease,
+      background 120ms ease;
   }
   .block-shuffle:active {
     color: var(--fg);
@@ -381,7 +384,9 @@
     user-select: none;
     -webkit-user-select: none;
     cursor: grab;
-    transition: background 120ms ease, padding 120ms ease,
+    transition:
+      background 120ms ease,
+      padding 120ms ease,
       border-color 120ms ease;
   }
   .editable-row:active .row-name {
@@ -397,14 +402,17 @@
     border-radius: var(--radius-md);
     padding-left: var(--space-2);
     padding-right: var(--space-2);
-    transition: background 280ms ease, padding 280ms ease,
+    transition:
+      background 280ms ease,
+      padding 280ms ease,
       border-color 280ms ease;
   }
   .editable-row.dragging {
     background: var(--surface-2);
     border-bottom-color: transparent;
     border-radius: var(--radius-md);
-    box-shadow: 0 16px 32px rgba(0, 0, 0, 0.5),
+    box-shadow:
+      0 16px 32px rgba(0, 0, 0, 0.5),
       0 0 0 1px var(--accent) inset;
     padding-left: var(--space-2);
     padding-right: var(--space-2);

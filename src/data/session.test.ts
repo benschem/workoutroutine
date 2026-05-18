@@ -85,7 +85,7 @@ describe('session data', () => {
 
   it('end-range overhead is the only mobility slot with distinct gym/home variants', () => {
     const distinct = mobilitySlots.filter(
-      (slot) => slot.variants.gym !== slot.variants.home
+      (slot) => slot.variants.gym !== slot.variants.home,
     );
     expect(distinct).toHaveLength(1);
     expect(distinct[0]!.pattern).toBe('end-range overhead');

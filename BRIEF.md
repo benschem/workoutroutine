@@ -24,7 +24,7 @@ A **mobile-first PWA** that runs an opinionated, hardcoded gym session end-to-en
 
 ### Core philosophy: this is a movement template, not a program
 
-Five strength patterns (squat, hinge, horizontal push, vertical push, pull) and five mobility capacities (deep squat position, end-range overhead, hip hinge length, spinal segmentation, single-leg stability) cover ~80–90% of general strength and health needs for an adult. The current exercise choices are *one valid implementation* of those patterns. The user will swap exercises directly in the data file over time as needs change. Each exercise's show page should note **which pattern/capacity it fills** so a future swap stays principled.
+Five strength patterns (squat, hinge, horizontal push, vertical push, pull) and five mobility capacities (deep squat position, end-range overhead, hip hinge length, spinal segmentation, single-leg stability) cover ~80–90% of general strength and health needs for an adult. The current exercise choices are _one valid implementation_ of those patterns. The user will swap exercises directly in the data file over time as needs change. Each exercise's show page should note **which pattern/capacity it fills** so a future swap stays principled.
 
 ---
 
@@ -74,10 +74,10 @@ Five strength patterns (squat, hinge, horizontal push, vertical push, pull) and 
 
 ### Session structure
 
-| Block | Exercises | Sets | Work | Rest between sets | Rest between exercises |
-|---|---|---|---|---|---|
-| Strength | 5 | 3 | 8 reps (~30s) | 90s | 90s |
-| Mobility | 5 | 2 | 30s hold | 15s | 15s |
+| Block    | Exercises | Sets | Work          | Rest between sets | Rest between exercises |
+| -------- | --------- | ---- | ------------- | ----------------- | ---------------------- |
+| Strength | 5         | 3    | 8 reps (~30s) | 90s               | 90s                    |
+| Mobility | 5         | 2    | 30s hold      | 15s               | 15s                    |
 
 **Total estimated session: ~35–40 minutes** (excluding the user's own warmup, which is intentionally not in the app).
 
@@ -85,19 +85,19 @@ For the timer: each "rep set" has an estimated duration the timer counts down (d
 
 ### Strength block (in order)
 
-1. **Goblet squat** — fills *squat* pattern
-2. **Romanian deadlift** (dumbbells) — fills *hinge* pattern
-3. **Dumbbell bench press** — fills *horizontal push* pattern
-4. **Lat pulldown** (or assisted pull-up if available) — fills *pull* pattern
-5. **Dumbbell shoulder press** — fills *vertical push* pattern
+1. **Goblet squat** — fills _squat_ pattern
+2. **Romanian deadlift** (dumbbells) — fills _hinge_ pattern
+3. **Dumbbell bench press** — fills _horizontal push_ pattern
+4. **Lat pulldown** (or assisted pull-up if available) — fills _pull_ pattern
+5. **Dumbbell shoulder press** — fills _vertical push_ pattern
 
 ### Mobility block (in order)
 
-1. **Deep squat hold** — fills *deep squat position* capacity
-2. **Cossack squat** — fills *single-leg stability* capacity. Note: this one is technically reps not a hold, but treat it as a 30s timed block where the user alternates sides slowly.
-3. **Pancake stretch** — fills *hip hinge length* capacity
-4. **Dead hang** — fills *end-range overhead* capacity
-5. **Wall handstand** — fills *spinal segmentation* capacity (and overhead)
+1. **Deep squat hold** — fills _deep squat position_ capacity
+2. **Cossack squat** — fills _single-leg stability_ capacity. Note: this one is technically reps not a hold, but treat it as a 30s timed block where the user alternates sides slowly.
+3. **Pancake stretch** — fills _hip hinge length_ capacity
+4. **Dead hang** — fills _end-range overhead_ capacity
+5. **Wall handstand** — fills _spinal segmentation_ capacity (and overhead)
 
 ### Suggested data model
 
@@ -106,16 +106,16 @@ type Exercise = {
   slug: string;
   name: string;
   block: 'strength' | 'mobility';
-  pattern: string;            // e.g. 'squat', 'deep squat position'
+  pattern: string; // e.g. 'squat', 'deep squat position'
   sets: number;
-  workSeconds: number;        // estimated duration for one set
-  restSeconds: number;        // between sets in this exercise
-  reps?: number;              // strength only, for display
-  description: string;        // stub OK
-  tips: string[];             // stub OK
-  thingsToAvoid: string[];    // stub OK
-  photo?: string;             // path, stub OK
-  gif?: string;               // path, stub OK
+  workSeconds: number; // estimated duration for one set
+  restSeconds: number; // between sets in this exercise
+  reps?: number; // strength only, for display
+  description: string; // stub OK
+  tips: string[]; // stub OK
+  thingsToAvoid: string[]; // stub OK
+  photo?: string; // path, stub OK
+  gif?: string; // path, stub OK
 };
 
 type Session = {
@@ -130,24 +130,29 @@ type Session = {
 ## Timer behavior
 
 ### State machine
+
 States flow: `idle → getReady (5s) → strength_set → strength_rest → ... → mobility_hold → mobility_rest → ... → done`
 
 Mid-session, **Blocked?** mutates the queue (moves the current exercise to position N+1) and transitions to an inter-exercise rest before the next exercise begins. Blocked counts re-insertion only — the exercise's own set counter resets to 1 on return.
 
 ### Controls (all should be huge tap targets)
+
 - **Play / pause** — central, biggest button
 - **Skip forward** — jumps to the next phase (next set, next rest, or next exercise)
 - **Skip back** — jumps to the previous phase
 - **−15s / +15s** — nudge the current countdown (video-player style)
-- **Blocked?** — for when the machine/rack/weights are in use. Moves the current exercise to right after the next one in the queue and switches to that next exercise (with the standard inter-exercise rest leading in). On return, the blocked exercise restarts from set 1. If the current exercise is the last in the queue, the button is a no-op. *(Removing an exercise entirely is done upfront on the Tweak screen — there is no "Skip exercise" mid-session.)*
+- **Blocked?** — for when the machine/rack/weights are in use. Moves the current exercise to right after the next one in the queue and switches to that next exercise (with the standard inter-exercise rest leading in). On return, the blocked exercise restarts from set 1. If the current exercise is the last in the queue, the button is a no-op. _(Removing an exercise entirely is done upfront on the Tweak screen — there is no "Skip exercise" mid-session.)_
 
 ### Cues
+
 - **Audio**: short beep at 3-2-1 countdown before transitions; distinct sound for set-end vs rest-end. Web Audio API.
 - **Haptic**: vibration pulse at transitions. Vibration API.
 - **Wake lock**: request on session start, release on done/exit.
 
 ### Display
+
 The active screen should show, very large:
+
 - Current exercise name
 - Current phase (WORK / REST)
 - Reps target if work phase, "rest" if rest
@@ -180,6 +185,7 @@ A staging screen between Index and the timer. Same list as the home page, now ed
 ## Show page
 
 For each exercise:
+
 - Name + which pattern it fills
 - Sets × reps (or sets × duration for mobility)
 - Photo slot (placeholder image OK)

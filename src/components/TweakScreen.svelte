@@ -21,7 +21,9 @@
   let starting = $state(false);
 
   // Duration reflects what will actually run — exclude greyed-out entries.
-  let activeQueue = $derived(queue.filter((entry) => !inactiveSlugs.has(entry.slug)));
+  let activeQueue = $derived(
+    queue.filter((entry) => !inactiveSlugs.has(entry.slug)),
+  );
   let durationMin = $derived(estimateSessionDurationMinutes(activeQueue));
 
   function handleReorder(fromIndex: number, toIndex: number) {
@@ -95,9 +97,9 @@
   </div>
 
   <ExerciseList
-    queue={queue}
+    {queue}
     mode="editable"
-    inactiveSlugs={inactiveSlugs}
+    {inactiveSlugs}
     onReorder={handleReorder}
     onToggleInactive={handleToggleInactive}
     onShuffleBlock={handleShuffleBlock}
@@ -147,7 +149,9 @@
     min-height: 48px;
     border-radius: var(--radius-pill);
     cursor: pointer;
-    transition: background 140ms ease, color 140ms ease;
+    transition:
+      background 140ms ease,
+      color 140ms ease;
   }
   .location-option.active {
     background: var(--accent);

@@ -78,8 +78,7 @@ const routineHref = link('routine');
     const weekday = now.toLocaleDateString(undefined, { weekday: 'short' });
     const month = now.toLocaleDateString(undefined, { month: 'short' });
     const day = now.getDate();
-    todayEl.innerHTML =
-      `${weekday} <strong class="date-day">${day}</strong> ${month}`;
+    todayEl.innerHTML = `${weekday} <strong class="date-day">${day}</strong> ${month}`;
   }
 
   function renderHero() {
@@ -90,7 +89,7 @@ const routineHref = link('routine');
     const lastMs = getLastWorkedOutAt();
     if (lastMs === null) {
       heroEl.dataset.state = 'first';
-      headlineEl.textContent = "LET’S GO.";
+      headlineEl.textContent = 'LET’S GO.';
       subEl.textContent = 'First session.';
       return;
     }
@@ -105,9 +104,8 @@ const routineHref = link('routine');
     } else {
       heroEl.dataset.state = 'count';
       headlineEl.textContent = String(days);
-      subEl.textContent = days === 1
-        ? 'day since last workout.'
-        : 'days since last workout.';
+      subEl.textContent =
+        days === 1 ? 'day since last workout.' : 'days since last workout.';
     }
   }
 
@@ -193,7 +191,7 @@ const routineHref = link('routine');
     word-break: break-word;
   }
   /* Stat state — huge orange mono numeric. The number IS the headline. */
-  .hero[data-state="count"] .hero-headline {
+  .hero[data-state='count'] .hero-headline {
     font-family: var(--font-mono);
     font-size: clamp(7rem, 38vw, 11rem);
     font-weight: 800;
@@ -203,7 +201,7 @@ const routineHref = link('routine');
   }
   /* Rest state — same display weight as 'first' but tinted in the rest
      accent (cool blue) to signal: you already trained today, chill. */
-  .hero[data-state="rest"] .hero-headline {
+  .hero[data-state='rest'] .hero-headline {
     color: var(--accent-rest);
   }
   .hero-sub {

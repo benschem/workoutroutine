@@ -9,8 +9,12 @@
 
   let { exercise, onDismiss }: Props = $props();
 
-  const videoFrontHref = $derived(exercise.videoFront ? link(exercise.videoFront) : null);
-  const videoSideHref = $derived(exercise.videoSide ? link(exercise.videoSide) : null);
+  const videoFrontHref = $derived(
+    exercise.videoFront ? link(exercise.videoFront) : null,
+  );
+  const videoSideHref = $derived(
+    exercise.videoSide ? link(exercise.videoSide) : null,
+  );
   const isStubDescription = $derived(exercise.description.startsWith('TODO:'));
 
   function handleBackdropClick(event: MouseEvent) {
@@ -24,12 +28,13 @@
 
 <svelte:window onkeydown={handleKey} />
 
-<div
-  class="peek-backdrop"
-  onclick={handleBackdropClick}
-  role="presentation"
->
-  <div class="peek-sheet" role="dialog" aria-modal="true" aria-label={exercise.name}>
+<div class="peek-backdrop" onclick={handleBackdropClick} role="presentation">
+  <div
+    class="peek-sheet"
+    role="dialog"
+    aria-modal="true"
+    aria-label={exercise.name}
+  >
     <div class="peek-handle" aria-hidden="true"></div>
 
     <header class="peek-header">
@@ -75,13 +80,19 @@
         <h3 class="label-section">Avoid</h3>
         <ul class="bullets">
           {#each exercise.thingsToAvoid as item}
-            <li class={['bullet', item.startsWith('TODO:') && 'todo']}>{item}</li>
+            <li class={['bullet', item.startsWith('TODO:') && 'todo']}>
+              {item}
+            </li>
           {/each}
         </ul>
       </section>
     {/if}
 
-    <button class="btn btn--primary peek-close" type="button" onclick={onDismiss}>
+    <button
+      class="btn btn--primary peek-close"
+      type="button"
+      onclick={onDismiss}
+    >
       Got it
     </button>
   </div>
@@ -171,11 +182,19 @@
   }
 
   @keyframes fade-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
   }
   @keyframes slide-up {
-    from { transform: translateY(20%); }
-    to { transform: translateY(0); }
+    from {
+      transform: translateY(20%);
+    }
+    to {
+      transform: translateY(0);
+    }
   }
 </style>

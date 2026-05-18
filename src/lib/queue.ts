@@ -58,7 +58,7 @@ export function remove(queue: QueueEntry[], slug: string): QueueEntry[] {
 export function shuffleBlock(
   queue: QueueEntry[],
   block: Block,
-  random: () => number = Math.random
+  random: () => number = Math.random,
 ): QueueEntry[] {
   const [startIndex, endIndex] = blockRange(queue, block);
   if (startIndex === -1) return queue.slice();
@@ -80,7 +80,7 @@ export function shuffleBlock(
 export function reorderWithinBlock(
   queue: QueueEntry[],
   fromIndex: number,
-  toIndex: number
+  toIndex: number,
 ): QueueEntry[] {
   if (fromIndex === toIndex) return queue.slice();
   if (fromIndex < 0 || fromIndex >= queue.length) return queue.slice();
@@ -97,7 +97,7 @@ export function reorderWithinBlock(
 export function insertAtEndOfBlock(
   queue: QueueEntry[],
   slug: string,
-  block: Block
+  block: Block,
 ): QueueEntry[] {
   if (queue.some((entry) => entry.slug === slug)) return queue.slice();
   const entry: QueueEntry = { slug, block };
@@ -115,7 +115,10 @@ export function insertAtEndOfBlock(
   ];
 }
 
-export function moveAfterNext(queue: QueueEntry[], index: number): QueueEntry[] {
+export function moveAfterNext(
+  queue: QueueEntry[],
+  index: number,
+): QueueEntry[] {
   if (index < 0 || index >= queue.length - 1) return queue.slice();
   const reordered = queue.slice();
   const [movedEntry] = reordered.splice(index, 1);

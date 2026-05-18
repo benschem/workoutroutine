@@ -11,7 +11,7 @@ export function evaluate(
   _location: Location,
   prescription: Prescription,
   actual: Actual,
-  recentOutcomes: Outcome[]
+  recentOutcomes: Outcome[],
 ): Outcome {
   const reps = actual.reps ?? prescription.reps;
   const weight = actual.weightKg ?? prescription.weightKg ?? 0;

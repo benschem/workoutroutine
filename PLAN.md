@@ -6,7 +6,7 @@ A personal, single-user gym session PWA for the owner's own use at a 24-hour gym
 
 The training plan in `BRIEF.md` is fixed input data — this plan does not redesign it. Decisions captured upstream (Tweak screen, Blocked button, peek-as-bottom-sheet, 5s GetReady, event-sourced log for resume) are locked.
 
-**Execution is split into three consecutive parts** so each can run in a fresh Claude Code session without context exhaustion. See the *Execution plan* section below. The architecture, data model, state machine, persistence design, and styling decisions above are shared reference material for all three parts.
+**Execution is split into three consecutive parts** so each can run in a fresh Claude Code session without context exhaustion. See the _Execution plan_ section below. The architecture, data model, state machine, persistence design, and styling decisions above are shared reference material for all three parts.
 
 ## High-level architecture
 
@@ -57,9 +57,16 @@ gym/
 
 ```ts
 export type Pattern =
-  | 'squat' | 'hinge' | 'horizontal push' | 'vertical push' | 'pull'
-  | 'deep squat position' | 'end-range overhead' | 'hip hinge length'
-  | 'spinal segmentation' | 'single-leg stability';
+  | 'squat'
+  | 'hinge'
+  | 'horizontal push'
+  | 'vertical push'
+  | 'pull'
+  | 'deep squat position'
+  | 'end-range overhead'
+  | 'hip hinge length'
+  | 'spinal segmentation'
+  | 'single-leg stability';
 
 export type Exercise = {
   slug: string;
@@ -68,9 +75,9 @@ export type Exercise = {
   pattern: Pattern;
   sets: number;
   workSeconds: number;
-  restSeconds: number;          // between sets of this exercise
+  restSeconds: number; // between sets of this exercise
   reps?: number;
-  description: string;          // stub w/ TODO marker
+  description: string; // stub w/ TODO marker
   tips: string[];
   thingsToAvoid: string[];
   photo?: string;
@@ -81,7 +88,7 @@ export type Session = {
   strength: Exercise[];
   mobility: Exercise[];
   restBetweenExercisesSeconds: { strength: number; mobility: number };
-  getReadySeconds: number;       // 5
+  getReadySeconds: number; // 5
 };
 ```
 
@@ -91,37 +98,37 @@ The 10 exercises from BRIEF.md are populated with stub descriptions/tips/things-
 
 ## Timer state machine — `src/lib/machine.ts`
 
-**Anchor-advance model**: state stores `phaseStartedAt` and `phaseDurationMs` (not `msLeft`). `msLeft` is a *derived selector*. Pause and visibility-during-work *advance `phaseStartedAt` forward* by the gap on resume, instead of maintaining a separate accumulator. One moving anchor, fewer fields, one-line `msLeft`.
+**Anchor-advance model**: state stores `phaseStartedAt` and `phaseDurationMs` (not `msLeft`). `msLeft` is a _derived selector_. Pause and visibility-during-work _advance `phaseStartedAt` forward_ by the gap on resume, instead of maintaining a separate accumulator. One moving anchor, fewer fields, one-line `msLeft`.
 
 ```ts
 type Phase =
   | { kind: 'getReady' }
-  | { kind: 'work';    queueIndex: number; setNumber: number }
+  | { kind: 'work'; queueIndex: number; setNumber: number }
   | { kind: 'restSet'; queueIndex: number; setNumber: number }
-  | { kind: 'restEx';  queueIndex: number }
+  | { kind: 'restEx'; queueIndex: number }
   | { kind: 'done' };
 
 type State = {
   sessionStartedAt: number;
   phase: Phase;
-  phaseStartedAt: number;        // anchor; advanced forward on resume + visibility-during-work
-  phaseDurationMs: number;       // current phase length, mutable by nudge
-  pausedAt: number | null;       // ms when paused; null while running (isPaused = pausedAt !== null)
-  hiddenAt: number | null;       // ms when hidden during work; null otherwise
-  queue: { slug: string }[];     // mutated by Blocked
-  completed: string[];           // slugs (array, JSON-serializable)
-  removedSlugs: string[];        // captured from Tweak
+  phaseStartedAt: number; // anchor; advanced forward on resume + visibility-during-work
+  phaseDurationMs: number; // current phase length, mutable by nudge
+  pausedAt: number | null; // ms when paused; null while running (isPaused = pausedAt !== null)
+  hiddenAt: number | null; // ms when hidden during work; null otherwise
+  queue: { slug: string }[]; // mutated by Blocked
+  completed: string[]; // slugs (array, JSON-serializable)
+  removedSlugs: string[]; // captured from Tweak
 };
 
 type Action =
-  | { type: 'tick' }                                 // NOT persisted
+  | { type: 'tick' } // NOT persisted
   | { type: 'togglePause' }
   | { type: 'skipForward' }
-  | { type: 'skipBack' }                             // clamps within current exercise
-  | { type: 'nudge'; deltaMs: number }               // +15s extends phase; -15s shortens (triggers transition if ≤0)
+  | { type: 'skipBack' } // clamps within current exercise
+  | { type: 'nudge'; deltaMs: number } // +15s extends phase; -15s shortens (triggers transition if ≤0)
   | { type: 'blocked' }
-  | { type: 'visibilityChange'; hidden: boolean }    // first-class, persisted
-  | { type: 'endSession' };                          // explicit exit, clears active log
+  | { type: 'visibilityChange'; hidden: boolean } // first-class, persisted
+  | { type: 'endSession' }; // explicit exit, clears active log
 
 declare function reduce(state: State, action: Action, atMs: number): State;
 ```
@@ -129,10 +136,11 @@ declare function reduce(state: State, action: Action, atMs: number): State;
 **`msLeft` selector**: `phaseDurationMs - (anchor - phaseStartedAt)` where `anchor = pausedAt ?? hiddenAt ?? atMs`. (If paused or hidden-during-work, the clock is frozen at that timestamp.) The reducer uses this on `tick` to detect transitions.
 
 **Transition rules**:
+
 - `getReady` → `work(queueIndex=0, setNumber=1)`
 - `work(i, s)` → `restSet(i, s)` if `s < queue[i].sets`; otherwise mark slug `completed`, then `restEx(i)` if `i+1 < queue.length`, else `done`
 - `restSet(i, s)` → `work(i, s+1)`
-- `restEx(i)` → `work(i+1, 1)` using `restBetweenExercisesSeconds` of the *upcoming* exercise's block
+- `restEx(i)` → `work(i+1, 1)` using `restBetweenExercisesSeconds` of the _upcoming_ exercise's block
 
 **`blocked`** (valid in `work` or `restSet`): no-op if current is last in queue. Otherwise: splice current out, insert at `queueIndex + 1`; transition to `restEx(queueIndex)` of length `restBetweenExercisesSeconds.strength` (gives a beat to swap equipment). On return, the blocked exercise starts at set 1. No counter — the persisted action log already records when each block happened.
 
@@ -141,6 +149,7 @@ declare function reduce(state: State, action: Action, atMs: number): State;
 **`nudge`**: adjusts `phaseDurationMs`. If `+15`, extends. If `-15` and would push msLeft ≤ 0, triggers the same transition `skipForward` would.
 
 **Visibility / gap policy** (anchor-advance model):
+
 - During `restSet` / `restEx` / `getReady`: hidden time counts as elapsed (you were actually resting). On `visible` we just resync; no anchor change.
 - During `work`: on `hidden`, record `hiddenAt`. On `visible`, advance `phaseStartedAt` by `(atMs - hiddenAt)` and clear `hiddenAt`. So if you backgrounded the app mid-work for 45s, the countdown resumes where it was.
 - Pause uses the same shape: on `togglePause→paused`, record `pausedAt`. On `togglePause→running`, advance `phaseStartedAt` by `(atMs - pausedAt)` and clear `pausedAt`.
@@ -154,7 +163,7 @@ const KEY = 'gym:activeSession';
 type PersistedSession = {
   schemaVersion: 1;
   sessionStartedAt: number;
-  initialQueue: { slug: string }[];   // captured at Tweak commit
+  initialQueue: { slug: string }[]; // captured at Tweak commit
   removedSlugs: string[];
   events: { at: number; action: PersistableAction }[];
   lastEventAt: number;
@@ -165,7 +174,7 @@ type PersistableAction = Exclude<Action, { type: 'tick' }>;
 
 - `appendEvent(action, atMs)` — synchronously pushes onto `events`, updates `lastEventAt`, writes back. Microseconds. Wrap in `try/catch` for `QuotaExceededError`.
 - `loadActive()` — returns the persisted blob or `null`.
-- `replay(persisted)` — folds events from `initialState(persisted.initialQueue, persisted.removedSlugs, persisted.sessionStartedAt)`, finally applies a synthetic tick at `Date.now()` to derive the *current* phase.
+- `replay(persisted)` — folds events from `initialState(persisted.initialQueue, persisted.removedSlugs, persisted.sessionStartedAt)`, finally applies a synthetic tick at `Date.now()` to derive the _current_ phase.
 - `clearActive()` — called on `done`, `endSession`, or "Discard" from the resume prompt.
 - **Staleness**: if `Date.now() - lastEventAt > 6h`, treat as expired → discard offer only (no resume).
 - **Schema mismatch**: if any persisted slug isn't in `data/session.ts`, discard offer only (the exercise list has changed since).
@@ -173,7 +182,7 @@ type PersistableAction = Exclude<Action, { type: 'tick' }>;
 ## Tick loop — inside `TimerScreen.svelte`
 
 - `requestAnimationFrame` driven, target ~100ms display refresh (call `reduce(s, {type:'tick'}, performance.now() + performance.timeOrigin)`).
-- Stop the rAF loop on `document.hidden === true`; schedule a single `setTimeout` for the next *expected* transition based on `msLeft`; resync on `visibilitychange → visible`.
+- Stop the rAF loop on `document.hidden === true`; schedule a single `setTimeout` for the next _expected_ transition based on `msLeft`; resync on `visibilitychange → visible`.
 - `visibilitychange` and `pagehide` both dispatch `{type:'visibilityChange', hidden:true|false}` (iOS standalone fires `pagehide`, not `visibilitychange`, reliably).
 - Wake lock re-requested on every `visible` transition (the lock releases on hide).
 - Web Audio context **unlocked on the Tweak screen's "Let's go" tap handler** (user gesture). Pre-create + prime an oscillator at zero gain. On every `visible`, call `audioCtx.resume()`.
@@ -217,7 +226,7 @@ export default defineConfig({
   integrations: [
     svelte(),
     AstroPWA({
-      registerType: 'prompt',           // never auto-swap mid-session
+      registerType: 'prompt', // never auto-swap mid-session
       strategies: 'generateSW',
       base: BASE,
       scope: BASE,
@@ -234,7 +243,9 @@ export default defineConfig({
         orientation: 'portrait',
         background_color: '#0b0b0e',
         theme_color: '#0b0b0e',
-        icons: [/* 192, 512, 512-maskable */],
+        icons: [
+          /* 192, 512, 512-maskable */
+        ],
       },
       devOptions: { enabled: false },
     }),
@@ -251,13 +262,15 @@ The brief says "no auth inside the app" — that's about not building accounts, 
 **2. Obscure path prefix.** Site is served at `https://gym.rocketzip.com.au/g-PATHTOKEN/` (where `PATHTOKEN` is a `openssl rand -hex 6` string baked in at build time as the Astro `base`). The bare root `/` returns 404. This is security-through-obscurity — it does not replace basic_auth — but it keeps the URL out of casual share/referer leaks and means the auth prompt is never the first wall a crawler hits. To rotate: change the token, rebuild, redeploy, re-pin the home-screen icon on the phone.
 
 **3. Anti-indexing (belt-and-braces, in case either of the above ever fails).**
-- **Public `robots.txt`** served by Caddy *outside* the basic_auth block, returning `User-agent: *\nDisallow: /\n`. Crawlers obeying robots stop here. Served inline via Caddy `respond` so it works regardless of where the build emits assets.
+
+- **Public `robots.txt`** served by Caddy _outside_ the basic_auth block, returning `User-agent: *\nDisallow: /\n`. Crawlers obeying robots stop here. Served inline via Caddy `respond` so it works regardless of where the build emits assets.
 - **`X-Robots-Tag: noindex, nofollow, noarchive, nosnippet`** response header on every protected response (including 401s, so a crawler that probes a URL and gets a 401 still won't index the URL itself).
 - **`<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">`** in `Base.astro` head, for the rare crawler that fetches with credentials (none should, but the cost is one line).
 
 **Internal links and the `base` prefix.** Astro does not auto-prefix `href` attributes — `<a href="/tweak">` would point at the root, not the base. Anywhere we navigate (in Astro pages, in Svelte components, in `window.location` assignments in the entry guard / Tweak's "Let's go" handler / DoneScreen's "back to home"), use `import.meta.env.BASE_URL` (e.g. `<a href={`${import.meta.env.BASE_URL}tweak`}>`) so the prefix can be rotated without code edits. Same applies to `getStaticPaths` consumers and any hardcoded redirect target.
 
 **Operational checklist (lives in README, not executed by Claude):**
+
 1. Pick a fresh path token: `openssl rand -hex 6`. Update `BASE` in `astro.config.mjs`.
 2. Generate a bcrypt hash: `caddy hash-password` (prompts for password, prints hash).
 3. Set the hash on the droplet via Caddy's systemd drop-in: `sudo systemctl edit caddy` and add `Environment="GYM_BASIC_AUTH_HASH=$2a$14$..."` then `sudo systemctl daemon-reload`.
@@ -277,12 +290,14 @@ The brief says "no auth inside the app" — that's about not building accounts, 
 **Build**: `pnpm build` (or `npm run build`) → outputs `dist/`.
 
 **Rsync to droplet**:
+
 ```bash
 pnpm build && rsync -avz --delete --no-perms --omit-dir-times \
   dist/ ben@droplet:/var/www/gym/dist/
 ```
 
 **Caddyfile block** (sibling to existing Plausible block, same Caddyfile). Replace `g-PATHTOKEN` with the token chosen in `astro.config.mjs`. Requires `GYM_BASIC_AUTH_HASH` in the Caddy process env (see Access control section). The directive is `basic_auth` on Caddy ≥ 2.8 (was `basicauth` in earlier versions — adjust if the droplet is older):
+
 ```caddy
 gym.rocketzip.com.au {
     # Public robots.txt — served *outside* basic_auth so well-behaved crawlers
@@ -323,6 +338,7 @@ gym.rocketzip.com.au {
     }
 }
 ```
+
 Apply with `sudo caddy reload --config /etc/caddy/Caddyfile` after pasting alongside the existing block. Verify before reload: `caddy validate --config /etc/caddy/Caddyfile`.
 
 ## Execution plan
@@ -334,7 +350,8 @@ Phase 1 is delivered in three consecutive parts. Each new session reads `BRIEF.m
 ### Part 1 — Foundation: scaffold + pure logic + tests
 
 **Scope**
-- Project init: `package.json` (pnpm preferred, npm works), `tsconfig.json` strict with `@/*` → `src/*` alias, `.gitignore`, `astro.config.mjs` with `@astrojs/svelte` only (PWA integration deferred to Part 3 to keep dev fast). Set `site: 'https://gym.rocketzip.com.au'` and `base: '/g-PATHTOKEN/'` from a top-of-file `const BASE` so Part 3 can reuse it (see *Access control & indexing*). Leave the literal token `g-PATHTOKEN` — the user rotates it at deploy time.
+
+- Project init: `package.json` (pnpm preferred, npm works), `tsconfig.json` strict with `@/*` → `src/*` alias, `.gitignore`, `astro.config.mjs` with `@astrojs/svelte` only (PWA integration deferred to Part 3 to keep dev fast). Set `site: 'https://gym.rocketzip.com.au'` and `base: '/g-PATHTOKEN/'` from a top-of-file `const BASE` so Part 3 can reuse it (see _Access control & indexing_). Leave the literal token `g-PATHTOKEN` — the user rotates it at deploy time.
 - **→ Commit checkpoint 1.1 — "scaffold":** `pnpm install` runs clean, `pnpm dev` boots (empty routes is fine). Stop and wait for the user to commit.
 - `src/data/session.ts` — types per the data model section + 10 exercises with clearly-marked `TODO` stub descriptions/tips/things-to-avoid + `exerciseBySlug` map.
 - `src/lib/queue.ts` — pure ops: shuffle within block, reorder within block (no cross-block), remove, blocked-mutation helper.
@@ -346,6 +363,7 @@ Phase 1 is delivered in three consecutive parts. Each new session reads `BRIEF.m
 - **→ Commit checkpoint 1.2 — "Part 1 complete":** `pnpm exec astro check` clean, `pnpm test` green. Stop and wait for the user to commit before Part 2 begins (in a new session).
 
 **Verification (Part 1)**
+
 - `pnpm install` clean.
 - `pnpm exec astro check` clean.
 - `pnpm test` green; every reducer rule above has at least one test.
@@ -356,7 +374,8 @@ Phase 1 is delivered in three consecutive parts. Each new session reads `BRIEF.m
 Assumes Part 1 is on disk. Reads `data/session.ts`, `lib/persistence.ts`, `lib/storage.ts` from Part 1.
 
 **Scope**
-- `src/layouts/Base.astro` + `src/styles/global.css`: dark tokens (`--bg`, `--fg`, `--accent-work`, `--accent-rest`, `--accent-warn`), large type, 64px+ tap targets, `100dvh`/`100svh` layouts, phase colors. Fonts can be system-stack here; self-hosted fonts land in Part 3. `Base.astro` `<head>` must include `<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">` (anti-indexing layer 3 — see *Access control & indexing*).
+
+- `src/layouts/Base.astro` + `src/styles/global.css`: dark tokens (`--bg`, `--fg`, `--accent-work`, `--accent-rest`, `--accent-warn`), large type, 64px+ tap targets, `100dvh`/`100svh` layouts, phase colors. Fonts can be system-stack here; self-hosted fonts land in Part 3. `Base.astro` `<head>` must include `<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">` (anti-indexing layer 3 — see _Access control & indexing_).
 - **Base-prefix discipline**: every internal navigation in this part — `<a href>` in Astro pages, links in `ExerciseList.svelte`, the Tweak "Let's go" handler's `window.location` assignment, the Done screen's "back to home", the entry-guard redirect to `/tweak` — must prefix with `import.meta.env.BASE_URL` (e.g. `` `${import.meta.env.BASE_URL}tweak` ``). Astro does not auto-prefix `href`. Centralize this if it helps (small `link.ts` helper) but every navigation site uses the helper, no hardcoded `/tweak` strings.
 - `src/components/ExerciseList.svelte` — props for read-only vs editable; long-press drag-to-reorder within block (strength block above mobility block, no cross-block dragging); × remove; shuffle within block independently.
 - **→ Commit checkpoint 2.1 — "layout + list component":** `Base.astro`, `global.css`, and `ExerciseList.svelte` exist; `pnpm dev` renders without errors (pages still placeholder is fine). Stop and wait for the user to commit.
@@ -369,6 +388,7 @@ Assumes Part 1 is on disk. Reads `data/session.ts`, `lib/persistence.ts`, `lib/s
 - **→ Commit checkpoint 2.3 — "Part 2 complete":** all show pages, done, and session stub render; full Part 2 verification list passes. Stop and wait for the user to commit before Part 3 begins (in a new session).
 
 **Verification (Part 2)**
+
 - `pnpm dev` renders index, tweak, all 10 exercise show pages, done, session stub at the `/g-PATHTOKEN/` base path. No console errors.
 - View-source on any rendered page shows `<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">` in the head.
 - Grep `src/` for hardcoded `href="/` — should find none except inside `import.meta.env.BASE_URL` templates.
@@ -383,6 +403,7 @@ Assumes Part 1 is on disk. Reads `data/session.ts`, `lib/persistence.ts`, `lib/s
 Assumes Parts 1 + 2 are on disk. Replaces the stub session page with the real timer.
 
 **Scope**
+
 - **Carry-over from Part 2**: `src/components/TweakScreen.svelte` has stray scratchpad text after the closing `</style>` tag. Svelte treats anything outside `<script>` / `<style>` at the top level as template markup, so this will render as visible text at the bottom of the Tweak screen. Remove it as the first thing in this part and verify by loading `/tweak` in `pnpm dev`.
 - `src/lib/cues.ts` — Web Audio synthesized tones (rising chirp on work-end, descending on rest-end, 3-2-1 click beeps as `msLeft` crosses 3000/2000/1000, "done" chord on completion); `unlock()` called from Tweak's existing "Let's go" handler (wire into the Part 2 hook); `resume()` on every `visible`; Vibration API wrapper (no-op on iOS); Wake Lock acquire / re-acquire-on-visible / release-on-done-or-endSession-or-beforeunload.
 - **→ Commit checkpoint 3.1 — "side-effect layer":** `cues.ts` exists; the Tweak "Let's go" handler now invokes `unlock()`. App still builds with the Part 2 session stub in place. Stop and wait for the user to commit.
@@ -395,10 +416,11 @@ Assumes Parts 1 + 2 are on disk. Replaces the stub session page with the real ti
 - `public/icons/` — placeholder PWA icons (192, 512, 512-maskable). Simple SVG-derived PNGs are fine; user can replace later.
 - Self-hosted **Space Grotesk** + **JetBrains Mono** variable fonts in `public/fonts/` with `@font-face` declarations in `global.css`; both precached via the existing `globPatterns`.
 - **→ Commit checkpoint 3.3 — "PWA + assets":** `pnpm build` produces `dist/` with `sw.js` + `manifest.webmanifest`; built app loads offline; fonts render. Stop and wait for the user to commit.
-- README finalize: `pnpm dev` / `pnpm build` / `pnpm test`, rsync command targeting the droplet, **full Caddyfile block including `basic_auth`, public `/robots.txt`, and `X-Robots-Tag` header** (per *Access control & indexing*), the operational checklist for choosing a path token and generating + installing the bcrypt hash, `caddy validate` step, "apply with `sudo caddy reload --config /etc/caddy/Caddyfile`" note, and common troubleshooting (esp. iOS install: install while online with the password ready, accept any precache prompts).
+- README finalize: `pnpm dev` / `pnpm build` / `pnpm test`, rsync command targeting the droplet, **full Caddyfile block including `basic_auth`, public `/robots.txt`, and `X-Robots-Tag` header** (per _Access control & indexing_), the operational checklist for choosing a path token and generating + installing the bcrypt hash, `caddy validate` step, "apply with `sudo caddy reload --config /etc/caddy/Caddyfile`" note, and common troubleshooting (esp. iOS install: install while online with the password ready, accept any precache prompts).
 - **→ Commit checkpoint 3.4 — "Part 3 complete / Phase 1 ship":** full Part 3 verification list passes; README has the complete deploy + Caddyfile + bcrypt-hash checklist. Stop and wait for the user to commit. Do not deploy.
 
 **Verification (Part 3)**
+
 - End-to-end run from `/`: Start → Tweak → Let's go → 5s GetReady with 3-2-1 cues → strength block → mobility block → done. Audio plays, haptic fires on Android, wake lock holds.
 - Pause picks up where it left off; background-during-work suspends the countdown; background-during-rest elapses naturally.
 - **Blocked?** moves current exercise to N+1, transitions to inter-exercise rest, restarts blocked exercise at set 1 on return; Blocked on last exercise is a no-op.
@@ -410,7 +432,7 @@ Assumes Parts 1 + 2 are on disk. Replaces the stub session page with the real ti
   - `curl -sI https://gym.rocketzip.com.au/g-PATHTOKEN/` returns `401 Unauthorized` without credentials, and includes `X-Robots-Tag: noindex, ...`.
   - `curl -sI -u ben:WRONG https://gym.rocketzip.com.au/g-PATHTOKEN/` still 401s.
   - `curl -sI -u ben:RIGHT https://gym.rocketzip.com.au/g-PATHTOKEN/` returns `200` with `Cache-Control: no-cache, private` and `X-Robots-Tag: noindex, ...`.
-  - `curl -s https://gym.rocketzip.com.au/robots.txt` returns `User-agent: *\nDisallow: /\n` *without* auth (200, public).
+  - `curl -s https://gym.rocketzip.com.au/robots.txt` returns `User-agent: *\nDisallow: /\n` _without_ auth (200, public).
   - `curl -sI https://gym.rocketzip.com.au/` returns 404 (bare root not exposed).
   - Rendered HTML contains `<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">`.
   - On iOS: install the home-screen icon while online, force-quit, reopen — opens to the app without re-prompting for the password.

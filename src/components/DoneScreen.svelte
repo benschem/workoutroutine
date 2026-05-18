@@ -65,8 +65,7 @@
     const result = loadActive();
     if (result.status === 'none') return;
     const persisted: PersistedSession = result.persisted;
-    const state =
-      result.status === 'ok' ? result.state : replay(persisted);
+    const state = result.status === 'ok' ? result.state : replay(persisted);
     const now = Date.now();
     totalMs = computeEffectiveDuration(persisted, now);
     completedCount = state.completed.length;
@@ -105,7 +104,7 @@
   function buildEntries(
     persisted: PersistedSession,
     completedSlugs: string[],
-    location: 'gym' | 'home'
+    location: 'gym' | 'home',
   ) {
     const actuals = persisted.actuals ?? {};
     const out = [] as { slug: string; weightKg?: number; reps: number }[];
@@ -144,7 +143,7 @@
 
   function coveredPatternsInOrder(
     completedSlugs: string[],
-    block: 'strength' | 'mobility'
+    block: 'strength' | 'mobility',
   ): Pattern[] {
     const seen = new Set<Pattern>();
     const out: Pattern[] = [];
@@ -162,7 +161,7 @@
     persisted: PersistedSession,
     completedSlugs: string[],
     location: 'gym' | 'home',
-    now: number
+    now: number,
   ): void {
     const actuals = persisted.actuals ?? {};
     for (const slug of completedSlugs) {
@@ -213,10 +212,8 @@
           <li class="recap-row">
             <span class="recap-name">{row.name}</span>
             <span class="recap-stat">
-              {#if row.weightKg != null}{row.weightKg} kg <span
-                  class="recap-sep"
-                  aria-hidden="true">·</span
-                >
+              {#if row.weightKg != null}{row.weightKg} kg
+                <span class="recap-sep" aria-hidden="true">·</span>
               {/if}{row.reps}
             </span>
           </li>

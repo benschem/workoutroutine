@@ -51,7 +51,7 @@
   function displayedExercise(s: State): Exercise | null {
     const { phase, queue } = s;
     if (phase.kind === 'getReady') {
-      return queue.length > 0 ? exerciseBySlug[queue[0]!.slug] ?? null : null;
+      return queue.length > 0 ? (exerciseBySlug[queue[0]!.slug] ?? null) : null;
     }
     if (
       phase.kind === 'work' ||
@@ -91,16 +91,16 @@
 {#if view === 'resumable'}
   <ResumePrompt
     canResume={true}
-    phaseText={phaseText}
-    exerciseName={exerciseName}
-    timeText={timeText}
+    {phaseText}
+    {exerciseName}
+    {timeText}
     onResume={handleResume}
     onDiscard={handleDiscard}
   />
 {:else if view === 'expired'}
   <ResumePrompt
     canResume={false}
-    phaseText={phaseText}
+    {phaseText}
     exerciseName={null}
     timeText={null}
     onDiscard={handleDiscard}

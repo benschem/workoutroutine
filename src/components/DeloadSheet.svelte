@@ -26,7 +26,11 @@
     </p>
 
     <div class="deload-actions">
-      <button class="btn btn--primary" type="button" onclick={() => onDecision(true)}>
+      <button
+        class="btn btn--primary"
+        type="button"
+        onclick={() => onDecision(true)}
+      >
         Deload to {proposed} kg
       </button>
       <button class="btn" type="button" onclick={() => onDecision(false)}>
@@ -76,11 +80,19 @@
   }
 
   @keyframes fade-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
   }
   @keyframes slide-up {
-    from { transform: translateY(20%); }
-    to { transform: translateY(0); }
+    from {
+      transform: translateY(20%);
+    }
+    to {
+      transform: translateY(0);
+    }
   }
 </style>

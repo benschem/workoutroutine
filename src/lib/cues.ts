@@ -74,7 +74,7 @@ function blip(
   startFreq: number,
   endFreq: number,
   peakGain: number,
-  type: OscillatorType = 'sine'
+  type: OscillatorType = 'sine',
 ): void {
   const start = ctx.currentTime + startOffset;
   const end = start + durationMs / 1000;

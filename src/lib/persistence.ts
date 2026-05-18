@@ -59,7 +59,7 @@ function writeRaw(persisted: PersistedSession): void {
 export function createActive(
   initialQueue: QueueSlug[],
   removedSlugs: string[],
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
 ): PersistedSession {
   const persisted: PersistedSession = {
     schemaVersion: 1,
@@ -90,7 +90,7 @@ export function readActuals(): Record<string, ActualEntry> {
 
 export function appendEvent(
   action: PersistableAction,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
 ): void {
   const persisted = readRaw();
   if (!persisted) return;
@@ -150,12 +150,12 @@ function tickToTime(state: State, nowMs: number): State {
 
 export function replay(
   persisted: PersistedSession,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
 ): State {
   let state = initialState(
     persisted.initialQueue,
     persisted.removedSlugs,
-    persisted.sessionStartedAt
+    persisted.sessionStartedAt,
   );
   for (const event of persisted.events) {
     // Catch up the auto-advance progression to this event's timestamp before
@@ -173,12 +173,12 @@ export function replay(
 // (which the reducer doesn't really support either).
 export function computeEffectiveDuration(
   persisted: PersistedSession,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
 ): number {
   let state = initialState(
     persisted.initialQueue,
     persisted.removedSlugs,
-    persisted.sessionStartedAt
+    persisted.sessionStartedAt,
   );
   let totalPausedMs = 0;
   let totalHiddenWorkMs = 0;

@@ -34,8 +34,16 @@ describe('reducer — basic transitions', () => {
     expect(initial.phase).toEqual({ kind: 'getReady' });
     expect(initial.phaseDurationMs).toBe(GET_READY_MS);
 
-    const afterTick = reduce(initial, { type: 'tick' }, endOfPhase(initial) + 1);
-    expect(afterTick.phase).toEqual({ kind: 'work', queueIndex: 0, setNumber: 1 });
+    const afterTick = reduce(
+      initial,
+      { type: 'tick' },
+      endOfPhase(initial) + 1,
+    );
+    expect(afterTick.phase).toEqual({
+      kind: 'work',
+      queueIndex: 0,
+      setNumber: 1,
+    });
     expect(afterTick.phaseDurationMs).toBe(STRENGTH_WORK_MS);
   });
 
@@ -67,12 +75,15 @@ describe('reducer — basic transitions', () => {
     let state = initialState(
       queueOf(GOBLET_SQUAT, ROMANIAN_DEADLIFT),
       [],
-      SESSION_START_MS
+      SESSION_START_MS,
     );
     for (let step = 0; step < 6; step++) {
       state = reduce(state, { type: 'tick' }, endOfPhase(state) + 1);
     }
-    expect(state.phase).toEqual({ kind: 'restBetweenExercises', queueIndex: 1 });
+    expect(state.phase).toEqual({
+      kind: 'restBetweenExercises',
+      queueIndex: 1,
+    });
     expect(state.phaseDurationMs).toBe(STRENGTH_BETWEEN_MS);
     expect(state.completed).toEqual([GOBLET_SQUAT]);
 
@@ -84,20 +95,27 @@ describe('reducer — basic transitions', () => {
     let state = initialState(
       queueOf(GOBLET_SQUAT, DEEP_SQUAT_HOLD),
       [],
-      SESSION_START_MS
+      SESSION_START_MS,
     );
     for (let step = 0; step < 6; step++) {
       state = reduce(state, { type: 'tick' }, endOfPhase(state) + 1);
     }
-    expect(state.phase).toEqual({ kind: 'restBetweenExercises', queueIndex: 1 });
+    expect(state.phase).toEqual({
+      kind: 'restBetweenExercises',
+      queueIndex: 1,
+    });
     expect(state.phaseDurationMs).toBe(
-      session.restBetweenExercisesSeconds.mobility * 1000
+      session.restBetweenExercisesSeconds.mobility * 1000,
     );
   });
 
   it('empty queue: getReady → done', () => {
     const initial = initialState([], [], SESSION_START_MS);
-    const afterTick = reduce(initial, { type: 'tick' }, endOfPhase(initial) + 1);
+    const afterTick = reduce(
+      initial,
+      { type: 'tick' },
+      endOfPhase(initial) + 1,
+    );
     expect(afterTick.phase).toEqual({ kind: 'done' });
   });
 });
@@ -107,7 +125,7 @@ describe('reducer — Blocked', () => {
     let state = initialState(
       queueOf(GOBLET_SQUAT, ROMANIAN_DEADLIFT, BENCH_PRESS),
       [],
-      SESSION_START_MS
+      SESSION_START_MS,
     );
     state = reduce(state, { type: 'tick' }, endOfPhase(state) + 1); // → work(0,1)
     expect(state.phase).toEqual({ kind: 'work', queueIndex: 0, setNumber: 1 });
@@ -119,7 +137,10 @@ describe('reducer — Blocked', () => {
       GOBLET_SQUAT,
       BENCH_PRESS,
     ]);
-    expect(state.phase).toEqual({ kind: 'restBetweenExercises', queueIndex: 0 });
+    expect(state.phase).toEqual({
+      kind: 'restBetweenExercises',
+      queueIndex: 0,
+    });
     expect(state.phaseDurationMs).toBe(STRENGTH_BETWEEN_MS);
 
     // → work(0,1) = Romanian deadlift, set 1
@@ -131,7 +152,10 @@ describe('reducer — Blocked', () => {
     for (let step = 0; step < 5; step++) {
       state = reduce(state, { type: 'tick' }, endOfPhase(state) + 1);
     }
-    expect(state.phase).toEqual({ kind: 'restBetweenExercises', queueIndex: 1 });
+    expect(state.phase).toEqual({
+      kind: 'restBetweenExercises',
+      queueIndex: 1,
+    });
 
     // → work(1,1) = blocked GOBLET_SQUAT, restarted at set 1
     state = reduce(state, { type: 'tick' }, endOfPhase(state) + 1);
@@ -143,7 +167,7 @@ describe('reducer — Blocked', () => {
     let state = initialState(
       queueOf(GOBLET_SQUAT, ROMANIAN_DEADLIFT),
       [],
-      SESSION_START_MS
+      SESSION_START_MS,
     );
     for (let step = 0; step < 7; step++) {
       state = reduce(state, { type: 'tick' }, endOfPhase(state) + 1);
@@ -158,7 +182,7 @@ describe('reducer — Blocked', () => {
     let state = initialState(
       queueOf(GOBLET_SQUAT, ROMANIAN_DEADLIFT),
       [],
-      SESSION_START_MS
+      SESSION_START_MS,
     );
     state = reduce(state, { type: 'tick' }, endOfPhase(state) + 1); // work(0,1)
     state = reduce(state, { type: 'tick' }, endOfPhase(state) + 1); // restBetweenSets(0,1)
@@ -168,7 +192,10 @@ describe('reducer — Blocked', () => {
       ROMANIAN_DEADLIFT,
       GOBLET_SQUAT,
     ]);
-    expect(state.phase).toEqual({ kind: 'restBetweenExercises', queueIndex: 0 });
+    expect(state.phase).toEqual({
+      kind: 'restBetweenExercises',
+      queueIndex: 0,
+    });
   });
 });
 
@@ -220,7 +247,7 @@ describe('reducer — nudge', () => {
     state = reduce(
       state,
       { type: 'nudge', deltaMs: 15_000 },
-      SESSION_START_MS + GET_READY_MS + 5_000
+      SESSION_START_MS + GET_READY_MS + 5_000,
     );
     expect(state.phaseDurationMs).toBe(beforeDurationMs + 15_000);
     expect(state.phase.kind).toBe('work');
@@ -269,7 +296,11 @@ describe('reducer — visibility', () => {
     expect(msLeft(state, hiddenAt + 60_000)).toBe(STRENGTH_WORK_MS - 5_000);
 
     const visibleAt = hiddenAt + 45_000;
-    state = reduce(state, { type: 'visibilityChange', hidden: false }, visibleAt);
+    state = reduce(
+      state,
+      { type: 'visibilityChange', hidden: false },
+      visibleAt,
+    );
     expect(state.hiddenAt).toBeNull();
     expect(state.phaseStartedAt).toBe(originalPhaseStartedAt + 45_000);
     expect(msLeft(state, visibleAt)).toBe(STRENGTH_WORK_MS - 5_000);
@@ -283,15 +314,17 @@ describe('reducer — visibility', () => {
     state = reduce(
       state,
       { type: 'visibilityChange', hidden: true },
-      restStartedAt + 10_000
+      restStartedAt + 10_000,
     );
     expect(state.hiddenAt).toBeNull();
     state = reduce(
       state,
       { type: 'visibilityChange', hidden: false },
-      restStartedAt + 70_000
+      restStartedAt + 70_000,
     );
-    expect(msLeft(state, restStartedAt + 70_000)).toBe(STRENGTH_REST_MS - 70_000);
+    expect(msLeft(state, restStartedAt + 70_000)).toBe(
+      STRENGTH_REST_MS - 70_000,
+    );
   });
 
   it('visibility while paused does not double-advance', () => {
@@ -301,18 +334,18 @@ describe('reducer — visibility', () => {
     state = reduce(
       state,
       { type: 'togglePause' },
-      originalPhaseStartedAt + 5_000
+      originalPhaseStartedAt + 5_000,
     );
     const pausedPhaseStartedAt = state.phaseStartedAt;
     state = reduce(
       state,
       { type: 'visibilityChange', hidden: true },
-      originalPhaseStartedAt + 8_000
+      originalPhaseStartedAt + 8_000,
     );
     state = reduce(
       state,
       { type: 'visibilityChange', hidden: false },
-      originalPhaseStartedAt + 100_000
+      originalPhaseStartedAt + 100_000,
     );
     expect(state.phaseStartedAt).toBe(pausedPhaseStartedAt);
   });
@@ -323,7 +356,7 @@ describe('reducer — endSession', () => {
     let state = initialState(
       queueOf(GOBLET_SQUAT, ROMANIAN_DEADLIFT),
       [],
-      SESSION_START_MS
+      SESSION_START_MS,
     );
     state = reduce(state, { type: 'tick' }, endOfPhase(state) + 1);
     state = reduce(state, { type: 'endSession' }, SESSION_START_MS + 100_000);

@@ -49,8 +49,17 @@ export type Session = {
   getReadySeconds: number;
 };
 
-const STRENGTH_DEFAULTS = { sets: 3, workSeconds: 30, restSeconds: 90, reps: 8 } as const;
-const MOBILITY_DEFAULTS = { sets: 2, workSeconds: 30, restSeconds: 15 } as const;
+const STRENGTH_DEFAULTS = {
+  sets: 3,
+  workSeconds: 30,
+  restSeconds: 90,
+  reps: 8,
+} as const;
+const MOBILITY_DEFAULTS = {
+  sets: 2,
+  workSeconds: 30,
+  restSeconds: 15,
+} as const;
 
 // ---------- Strength variants ----------
 
@@ -75,9 +84,18 @@ const gobletSquat: Exercise = {
     'Letting the dumbbell drift away from the chest.',
   ],
   alternates: [
-    { name: 'Front squat', note: 'Barbell rack position. Demands an upright torso and reasonable wrist/shoulder mobility, but unlocks heavier loads.' },
-    { name: 'Bulgarian split squat', note: 'Rear foot on a bench. Single-leg, so it ruthlessly exposes side imbalances.' },
-    { name: 'Heels-elevated dumbbell squat', note: 'Small wedge or plates under the heels. Useful if ankle dorsiflexion is the limiter on depth.' },
+    {
+      name: 'Front squat',
+      note: 'Barbell rack position. Demands an upright torso and reasonable wrist/shoulder mobility, but unlocks heavier loads.',
+    },
+    {
+      name: 'Bulgarian split squat',
+      note: 'Rear foot on a bench. Single-leg, so it ruthlessly exposes side imbalances.',
+    },
+    {
+      name: 'Heels-elevated dumbbell squat',
+      note: 'Small wedge or plates under the heels. Useful if ankle dorsiflexion is the limiter on depth.',
+    },
   ],
   videoFront: '/videos/goblet-squat-front.mp4',
   videoSide: '/videos/goblet-squat-side.mp4',
@@ -102,9 +120,18 @@ const bulgarianSplitSquat: Exercise = {
     'Loading the rear leg. The front leg does the work.',
   ],
   alternates: [
-    { name: 'Tempo split squat', note: 'Three seconds down, one second pause at the bottom. Time under tension scales the move without load.' },
-    { name: 'Front foot elevation', note: 'Place the front foot on a small box to increase bottom range and bias the glutes further.' },
-    { name: 'Loaded carry', note: 'Hold a backpack against the chest once 2x10 unloaded feels easy. Scales for years.' },
+    {
+      name: 'Tempo split squat',
+      note: 'Three seconds down, one second pause at the bottom. Time under tension scales the move without load.',
+    },
+    {
+      name: 'Front foot elevation',
+      note: 'Place the front foot on a small box to increase bottom range and bias the glutes further.',
+    },
+    {
+      name: 'Loaded carry',
+      note: 'Hold a backpack against the chest once 2x10 unloaded feels easy. Scales for years.',
+    },
   ],
   videoFront: '/videos/bulgarian-split-squat-front.mp4',
   videoSide: '/videos/bulgarian-split-squat-side.mp4',
@@ -131,9 +158,18 @@ const romanianDeadlift: Exercise = {
     'Yanking the weight up with the back. Drive with the hips and glutes.',
   ],
   alternates: [
-    { name: 'Single-leg Romanian deadlift', note: 'Same hinge with a balance demand. Good for catching hamstring asymmetry early.' },
-    { name: 'Kettlebell swing', note: 'Explosive hinge. More conditioning, less time under tension, builds posterior chain snap.' },
-    { name: 'Barbell Romanian deadlift', note: 'When dumbbells stop being heavy enough to leave reps in reserve at 2x10.' },
+    {
+      name: 'Single-leg Romanian deadlift',
+      note: 'Same hinge with a balance demand. Good for catching hamstring asymmetry early.',
+    },
+    {
+      name: 'Kettlebell swing',
+      note: 'Explosive hinge. More conditioning, less time under tension, builds posterior chain snap.',
+    },
+    {
+      name: 'Barbell Romanian deadlift',
+      note: 'When dumbbells stop being heavy enough to leave reps in reserve at 2x10.',
+    },
   ],
   videoFront: '/videos/romanian-deadlift-front.mp4',
   videoSide: '/videos/romanian-deadlift-side.mp4',
@@ -158,9 +194,18 @@ const singleLegRomanianDeadlift: Exercise = {
     'Rushing reps. This is balance and control work.',
   ],
   alternates: [
-    { name: 'Tempo SL-RDL', note: 'Three seconds down, one second at the bottom. Time under tension scales without load.' },
-    { name: 'Loaded SL-RDL', note: 'Hold a backpack on the non-standing-leg side to add asymmetric load.' },
-    { name: 'Deficit version', note: 'Stand on a low box, reaching toward the floor with the free hand to extend hinge depth.' },
+    {
+      name: 'Tempo SL-RDL',
+      note: 'Three seconds down, one second at the bottom. Time under tension scales without load.',
+    },
+    {
+      name: 'Loaded SL-RDL',
+      note: 'Hold a backpack on the non-standing-leg side to add asymmetric load.',
+    },
+    {
+      name: 'Deficit version',
+      note: 'Stand on a low box, reaching toward the floor with the free hand to extend hinge depth.',
+    },
   ],
   videoFront: '/videos/single-leg-romanian-deadlift-front.mp4',
   videoSide: '/videos/single-leg-romanian-deadlift-side.mp4',
@@ -187,9 +232,18 @@ const dumbbellBenchPress: Exercise = {
     'Crashing the dumbbells together at the top. They stack over the shoulders, not the sternum.',
   ],
   alternates: [
-    { name: 'Push-up variations', note: 'Bodyweight horizontal push. Scale with incline (easier), feet elevated (harder), or a weighted vest.' },
-    { name: 'Incline dumbbell press', note: 'Same pattern tilted up. Biases the upper chest and front delts.' },
-    { name: 'Barbell bench press', note: 'Heavier loading ceiling. Use with a spotter or safety pins.' },
+    {
+      name: 'Push-up variations',
+      note: 'Bodyweight horizontal push. Scale with incline (easier), feet elevated (harder), or a weighted vest.',
+    },
+    {
+      name: 'Incline dumbbell press',
+      note: 'Same pattern tilted up. Biases the upper chest and front delts.',
+    },
+    {
+      name: 'Barbell bench press',
+      note: 'Heavier loading ceiling. Use with a spotter or safety pins.',
+    },
   ],
   videoFront: '/videos/dumbbell-bench-press-front.mp4',
   videoSide: '/videos/dumbbell-bench-press-side.mp4',
@@ -214,9 +268,18 @@ const pushUp: Exercise = {
     'Half-repping. Chest comes close to the floor every time.',
   ],
   alternates: [
-    { name: 'Incline push-up', note: 'Hands on a counter or sturdy surface. Easier — use this to build volume before regressing to floor reps.' },
-    { name: 'Decline push-up', note: 'Feet on a chair or bench. Harder, biases the upper chest.' },
-    { name: 'Archer push-up', note: 'Lower toward one hand at a time. Long path toward one-arm push-ups.' },
+    {
+      name: 'Incline push-up',
+      note: 'Hands on a counter or sturdy surface. Easier — use this to build volume before regressing to floor reps.',
+    },
+    {
+      name: 'Decline push-up',
+      note: 'Feet on a chair or bench. Harder, biases the upper chest.',
+    },
+    {
+      name: 'Archer push-up',
+      note: 'Lower toward one hand at a time. Long path toward one-arm push-ups.',
+    },
   ],
   videoFront: '/videos/push-up-front.mp4',
   videoSide: '/videos/push-up-side.mp4',
@@ -241,9 +304,18 @@ const pullUp: Exercise = {
     'Shrugging the shoulders up at the top instead of pulling the chest to the bar.',
   ],
   alternates: [
-    { name: 'Chin-up', note: 'Palms facing you. Easier than a pull-up for most people, more biceps involvement.' },
-    { name: 'Inverted row', note: 'Horizontal scaled pull under a bar. Good middle step if vertical pulls are still too hard even with assistance.' },
-    { name: 'Single-arm dumbbell row', note: 'Unilateral horizontal pull. Easy to load progressively and isolates one side at a time.' },
+    {
+      name: 'Chin-up',
+      note: 'Palms facing you. Easier than a pull-up for most people, more biceps involvement.',
+    },
+    {
+      name: 'Inverted row',
+      note: 'Horizontal scaled pull under a bar. Good middle step if vertical pulls are still too hard even with assistance.',
+    },
+    {
+      name: 'Single-arm dumbbell row',
+      note: 'Unilateral horizontal pull. Easy to load progressively and isolates one side at a time.',
+    },
   ],
   videoFront: '/videos/pull-up-front.mp4',
   videoSide: '/videos/pull-up-side.mp4',
@@ -256,7 +328,7 @@ const invertedRow: Exercise = {
   pattern: 'pull',
   ...STRENGTH_DEFAULTS,
   description:
-    "Lie under a sturdy table (or two chairs supporting a broomstick across the seats — test the stability first) with arms extended up, grip slightly wider than shoulders. Body in one straight line from heels to head, heels on the floor. Pull the chest up to the table edge, leading with the elbows, then lower under control. The horizontal angle scales the move: heels on the floor is the entry version; feet on a chair is harder; one-arm rows are the long path. Pure bodyweight pull, no bar required.",
+    'Lie under a sturdy table (or two chairs supporting a broomstick across the seats — test the stability first) with arms extended up, grip slightly wider than shoulders. Body in one straight line from heels to head, heels on the floor. Pull the chest up to the table edge, leading with the elbows, then lower under control. The horizontal angle scales the move: heels on the floor is the entry version; feet on a chair is harder; one-arm rows are the long path. Pure bodyweight pull, no bar required.',
   tips: [
     'Squeeze the shoulder blades together at the top.',
     'Body stays rigid — no piking or sagging.',
@@ -268,9 +340,18 @@ const invertedRow: Exercise = {
     'Shrugging the shoulders toward the ears.',
   ],
   alternates: [
-    { name: 'Heels-elevated row', note: 'Feet on a chair, more horizontal. Harder.' },
-    { name: 'Tempo row', note: 'Three seconds down, one second hold at the top. Time under tension scales without load.' },
-    { name: 'Archer / one-arm row', note: 'When 2x10 feels easy, work toward one-arm rows holding the table edge.' },
+    {
+      name: 'Heels-elevated row',
+      note: 'Feet on a chair, more horizontal. Harder.',
+    },
+    {
+      name: 'Tempo row',
+      note: 'Three seconds down, one second hold at the top. Time under tension scales without load.',
+    },
+    {
+      name: 'Archer / one-arm row',
+      note: 'When 2x10 feels easy, work toward one-arm rows holding the table edge.',
+    },
   ],
   videoFront: '/videos/inverted-row-front.mp4',
   videoSide: '/videos/inverted-row-side.mp4',
@@ -297,9 +378,18 @@ const dumbbellShoulderPress: Exercise = {
     'Half-repping out of the bottom. Bring them to ear height every time.',
   ],
   alternates: [
-    { name: 'Barbell overhead press', note: 'Heavier loading ceiling. Demands more midline stability than the seated version.' },
-    { name: 'Landmine press', note: 'Angled rather than straight overhead. Kinder on the shoulders if they get grumpy.' },
-    { name: 'Pike push-up', note: 'Bodyweight vertical push. Scales toward eventual handstand push-ups.' },
+    {
+      name: 'Barbell overhead press',
+      note: 'Heavier loading ceiling. Demands more midline stability than the seated version.',
+    },
+    {
+      name: 'Landmine press',
+      note: 'Angled rather than straight overhead. Kinder on the shoulders if they get grumpy.',
+    },
+    {
+      name: 'Pike push-up',
+      note: 'Bodyweight vertical push. Scales toward eventual handstand push-ups.',
+    },
   ],
   videoFront: '/videos/dumbbell-shoulder-press-front.mp4',
   videoSide: '/videos/dumbbell-shoulder-press-side.mp4',
@@ -324,9 +414,18 @@ const pikePushUp: Exercise = {
     'Treating it like a regular push-up. The angle is everything.',
   ],
   alternates: [
-    { name: 'Feet-elevated pike push-up', note: 'Feet on a chair or bench. More vertical, harder.' },
-    { name: 'Wall-supported handstand push-up', note: 'Once feet-elevated feels easy. Chest-to-wall handstand, lower head to floor, press up.' },
-    { name: 'Negative HSPU', note: 'Three-second lowers from a wall handstand. Path toward full handstand push-ups.' },
+    {
+      name: 'Feet-elevated pike push-up',
+      note: 'Feet on a chair or bench. More vertical, harder.',
+    },
+    {
+      name: 'Wall-supported handstand push-up',
+      note: 'Once feet-elevated feels easy. Chest-to-wall handstand, lower head to floor, press up.',
+    },
+    {
+      name: 'Negative HSPU',
+      note: 'Three-second lowers from a wall handstand. Path toward full handstand push-ups.',
+    },
   ],
   videoFront: '/videos/pike-push-up-front.mp4',
   videoSide: '/videos/pike-push-up-side.mp4',
@@ -352,9 +451,18 @@ const deepSquatHold: Exercise = {
     'Rounding the lower back hard. A little is fine, a lot means you need a heel lift.',
   ],
   alternates: [
-    { name: '90/90 hip switch', note: 'Alternates internal and external rotation. Good as a warm-up into the deep squat.' },
-    { name: 'Frog stretch', note: 'Quadruped deep hip flexion. Gentler entry point if the bottom of a squat feels too aggressive.' },
-    { name: 'Goblet squat hold', note: 'Same bottom position, loaded. Builds capacity to actually rest there.' },
+    {
+      name: '90/90 hip switch',
+      note: 'Alternates internal and external rotation. Good as a warm-up into the deep squat.',
+    },
+    {
+      name: 'Frog stretch',
+      note: 'Quadruped deep hip flexion. Gentler entry point if the bottom of a squat feels too aggressive.',
+    },
+    {
+      name: 'Goblet squat hold',
+      note: 'Same bottom position, loaded. Builds capacity to actually rest there.',
+    },
   ],
 };
 
@@ -377,9 +485,18 @@ const cossackSquat: Exercise = {
     'Collapsing forward instead of sinking into the hip.',
   ],
   alternates: [
-    { name: 'Side lunge', note: 'Dynamic version, less depth. Easier place to start if the cossack is too aggressive.' },
-    { name: 'Single-leg deadlift hold', note: 'Different single-leg challenge: balance plus hinge instead of squat.' },
-    { name: 'Assisted pistol squat', note: 'Full single-leg squat using a strap or pole for support. Long-term goal version.' },
+    {
+      name: 'Side lunge',
+      note: 'Dynamic version, less depth. Easier place to start if the cossack is too aggressive.',
+    },
+    {
+      name: 'Single-leg deadlift hold',
+      note: 'Different single-leg challenge: balance plus hinge instead of squat.',
+    },
+    {
+      name: 'Assisted pistol squat',
+      note: 'Full single-leg squat using a strap or pole for support. Long-term goal version.',
+    },
   ],
 };
 
@@ -402,9 +519,18 @@ const pancakeStretch: Exercise = {
     'Bouncing.',
   ],
   alternates: [
-    { name: 'Standing forward fold', note: 'Same hinge under gravity. Lets the hamstrings unload between breaths.' },
-    { name: 'Seated straddle (one side at a time)', note: 'Focuses on one leg, easier to relax into than the centered pancake.' },
-    { name: 'Jefferson curl', note: 'Loaded segmental flexion. Useful once the pancake hold feels easy and you want progressive stretch.' },
+    {
+      name: 'Standing forward fold',
+      note: 'Same hinge under gravity. Lets the hamstrings unload between breaths.',
+    },
+    {
+      name: 'Seated straddle (one side at a time)',
+      note: 'Focuses on one leg, easier to relax into than the centered pancake.',
+    },
+    {
+      name: 'Jefferson curl',
+      note: 'Loaded segmental flexion. Useful once the pancake hold feels easy and you want progressive stretch.',
+    },
   ],
 };
 
@@ -427,9 +553,18 @@ const deadHang: Exercise = {
     'Kicking or swinging.',
   ],
   alternates: [
-    { name: 'Active hang', note: 'Same bar, scaps pulled down and lats engaged. Builds the entry position for a pull-up.' },
-    { name: 'One-foot-on-floor hang', note: 'Scaled version if grip cannot last 30 seconds yet. Use just enough foot pressure to last the time.' },
-    { name: 'Overhead barbell hold', note: 'Loaded overhead opening if no bar is available. Light barbell pressed and held in lockout.' },
+    {
+      name: 'Active hang',
+      note: 'Same bar, scaps pulled down and lats engaged. Builds the entry position for a pull-up.',
+    },
+    {
+      name: 'One-foot-on-floor hang',
+      note: 'Scaled version if grip cannot last 30 seconds yet. Use just enough foot pressure to last the time.',
+    },
+    {
+      name: 'Overhead barbell hold',
+      note: 'Loaded overhead opening if no bar is available. Light barbell pressed and held in lockout.',
+    },
   ],
   videoFront: '/videos/dead-hang-front.mp4',
   videoSide: '/videos/dead-hang-side.mp4',
@@ -454,9 +589,18 @@ const supineFloorReach: Exercise = {
     'Forcing past sharp pain. End range, not panic range.',
   ],
   alternates: [
-    { name: 'Wall slide', note: 'Back against wall, arms in a goalpost, slide overhead. Active version, builds the same range.' },
-    { name: 'Prone Y-hold', note: 'Face down, arms in a Y, lift and hold. Active end-range, hits posterior shoulder.' },
-    { name: 'Hang from any overhead bar', note: 'A doorway pull-up bar restores the grip-training benefit this move lacks.' },
+    {
+      name: 'Wall slide',
+      note: 'Back against wall, arms in a goalpost, slide overhead. Active version, builds the same range.',
+    },
+    {
+      name: 'Prone Y-hold',
+      note: 'Face down, arms in a Y, lift and hold. Active end-range, hits posterior shoulder.',
+    },
+    {
+      name: 'Hang from any overhead bar',
+      note: 'A doorway pull-up bar restores the grip-training benefit this move lacks.',
+    },
   ],
 };
 
@@ -479,28 +623,77 @@ const wallHandstand: Exercise = {
     'Holding the breath.',
   ],
   alternates: [
-    { name: 'Hollow hold', note: 'Same ribs-down line built on the floor. Trains the shape without the inversion demand.' },
-    { name: 'Pike hold against wall', note: 'Feet on the wall, body in an L. Easier prerequisite, less inversion.' },
-    { name: 'Back-to-wall handstand', note: 'Easier entry than chest-to-wall. Work toward chest-to-wall over weeks.' },
+    {
+      name: 'Hollow hold',
+      note: 'Same ribs-down line built on the floor. Trains the shape without the inversion demand.',
+    },
+    {
+      name: 'Pike hold against wall',
+      note: 'Feet on the wall, body in an L. Easier prerequisite, less inversion.',
+    },
+    {
+      name: 'Back-to-wall handstand',
+      note: 'Easier entry than chest-to-wall. Work toward chest-to-wall over weeks.',
+    },
   ],
 };
 
 // ---------- Pattern slots ----------
 
 export const strengthSlots: PatternSlot[] = [
-  { pattern: 'squat', block: 'strength', variants: { gym: gobletSquat, home: bulgarianSplitSquat } },
-  { pattern: 'hinge', block: 'strength', variants: { gym: romanianDeadlift, home: singleLegRomanianDeadlift } },
-  { pattern: 'horizontal push', block: 'strength', variants: { gym: dumbbellBenchPress, home: pushUp } },
-  { pattern: 'pull', block: 'strength', variants: { gym: pullUp, home: invertedRow } },
-  { pattern: 'vertical push', block: 'strength', variants: { gym: dumbbellShoulderPress, home: pikePushUp } },
+  {
+    pattern: 'squat',
+    block: 'strength',
+    variants: { gym: gobletSquat, home: bulgarianSplitSquat },
+  },
+  {
+    pattern: 'hinge',
+    block: 'strength',
+    variants: { gym: romanianDeadlift, home: singleLegRomanianDeadlift },
+  },
+  {
+    pattern: 'horizontal push',
+    block: 'strength',
+    variants: { gym: dumbbellBenchPress, home: pushUp },
+  },
+  {
+    pattern: 'pull',
+    block: 'strength',
+    variants: { gym: pullUp, home: invertedRow },
+  },
+  {
+    pattern: 'vertical push',
+    block: 'strength',
+    variants: { gym: dumbbellShoulderPress, home: pikePushUp },
+  },
 ];
 
 export const mobilitySlots: PatternSlot[] = [
-  { pattern: 'deep squat position', block: 'mobility', variants: { gym: deepSquatHold, home: deepSquatHold } },
-  { pattern: 'single-leg stability', block: 'mobility', variants: { gym: cossackSquat, home: cossackSquat } },
-  { pattern: 'hip hinge length', block: 'mobility', variants: { gym: pancakeStretch, home: pancakeStretch } },
-  { pattern: 'end-range overhead', block: 'mobility', variants: { gym: deadHang, home: supineFloorReach } },
-  { pattern: 'spinal segmentation', block: 'mobility', variants: { gym: wallHandstand, home: wallHandstand } },
+  {
+    pattern: 'deep squat position',
+    block: 'mobility',
+    variants: { gym: deepSquatHold, home: deepSquatHold },
+  },
+  {
+    pattern: 'single-leg stability',
+    block: 'mobility',
+    variants: { gym: cossackSquat, home: cossackSquat },
+  },
+  {
+    pattern: 'hip hinge length',
+    block: 'mobility',
+    variants: { gym: pancakeStretch, home: pancakeStretch },
+  },
+  {
+    pattern: 'end-range overhead',
+    block: 'mobility',
+    variants: { gym: deadHang, home: supineFloorReach },
+  },
+  {
+    pattern: 'spinal segmentation',
+    block: 'mobility',
+    variants: { gym: wallHandstand, home: wallHandstand },
+  },
 ];
 
 export function exercisesFor(location: Location, block: Block): Exercise[] {
@@ -532,5 +725,5 @@ export const allExercises: Exercise[] = uniqueByRef([
 ]);
 
 export const exerciseBySlug: Record<string, Exercise> = Object.fromEntries(
-  allExercises.map((exercise) => [exercise.slug, exercise])
+  allExercises.map((exercise) => [exercise.slug, exercise]),
 );

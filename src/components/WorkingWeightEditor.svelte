@@ -1,7 +1,11 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import type { Exercise, Location } from '@/data/session';
-  import { getLastLocation, getWorkingWeight, setWorkingWeight } from '@/lib/storage';
+  import {
+    getLastLocation,
+    getWorkingWeight,
+    setWorkingWeight,
+  } from '@/lib/storage';
 
   type Props = {
     exercise: Exercise;
@@ -10,7 +14,7 @@
   let { exercise }: Props = $props();
 
   const supportsWeight = $derived(
-    exercise.block === 'strength' && exercise.startingWeightKg != null
+    exercise.block === 'strength' && exercise.startingWeightKg != null,
   );
   const increment = $derived(exercise.weightIncrementKg ?? 2.5);
 
@@ -90,15 +94,15 @@
             class="stepper-btn"
             type="button"
             onclick={() => nudge(-increment)}
-            aria-label="Decrease weight"
-          >−</button>
+            aria-label="Decrease weight">−</button
+          >
           <span class="stepper-value">{draft} kg</span>
           <button
             class="stepper-btn"
             type="button"
             onclick={() => nudge(increment)}
-            aria-label="Increase weight"
-          >+</button>
+            aria-label="Increase weight">+</button
+          >
         </div>
       </section>
 
@@ -207,7 +211,9 @@
     font-family: var(--font-mono);
     font-size: 1.4rem;
     font-weight: 700;
-    transition: background 120ms ease, transform 80ms ease;
+    transition:
+      background 120ms ease,
+      transform 80ms ease;
   }
   .stepper-btn:active {
     transform: scale(0.97);
@@ -228,11 +234,19 @@
   }
 
   @keyframes fade-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
   }
   @keyframes slide-up {
-    from { transform: translateY(20%); }
-    to { transform: translateY(0); }
+    from {
+      transform: translateY(20%);
+    }
+    to {
+      transform: translateY(0);
+    }
   }
 </style>

@@ -22,7 +22,7 @@
 
   function nudgeWeight(delta: number) {
     const next = Math.max(0, weight + delta);
-    weight = Math.round((next / increment)) * increment;
+    weight = Math.round(next / increment) * increment;
     weight = Math.round(weight * 1000) / 1000;
   }
 
@@ -49,7 +49,12 @@
 <svelte:window onkeydown={handleKey} />
 
 <div class="actual-backdrop" onclick={handleBackdropClick} role="presentation">
-  <div class="actual-sheet" role="dialog" aria-modal="true" aria-label="Record actuals for {exercise.name}">
+  <div
+    class="actual-sheet"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Record actuals for {exercise.name}"
+  >
     <div class="actual-handle" aria-hidden="true"></div>
 
     <header class="actual-header">
@@ -60,19 +65,41 @@
       <section class="stepper-section">
         <p class="label">Today's weight</p>
         <div class="stepper">
-          <button class="stepper-btn" type="button" onclick={() => nudgeWeight(-increment)} aria-label="Decrease weight">−</button>
+          <button
+            class="stepper-btn"
+            type="button"
+            onclick={() => nudgeWeight(-increment)}
+            aria-label="Decrease weight">−</button
+          >
           <span class="stepper-value">{weight} kg</span>
-          <button class="stepper-btn" type="button" onclick={() => nudgeWeight(increment)} aria-label="Increase weight">+</button>
+          <button
+            class="stepper-btn"
+            type="button"
+            onclick={() => nudgeWeight(increment)}
+            aria-label="Increase weight">+</button
+          >
         </div>
       </section>
     {/if}
 
     <section class="stepper-section">
-      <p class="label">Today's reps <span class="label-target">target: {currentReps}</span></p>
+      <p class="label">
+        Today's reps <span class="label-target">target: {currentReps}</span>
+      </p>
       <div class="stepper">
-        <button class="stepper-btn" type="button" onclick={() => nudgeReps(-1)} aria-label="Decrease reps">−</button>
+        <button
+          class="stepper-btn"
+          type="button"
+          onclick={() => nudgeReps(-1)}
+          aria-label="Decrease reps">−</button
+        >
         <span class="stepper-value">{reps}</span>
-        <button class="stepper-btn" type="button" onclick={() => nudgeReps(1)} aria-label="Increase reps">+</button>
+        <button
+          class="stepper-btn"
+          type="button"
+          onclick={() => nudgeReps(1)}
+          aria-label="Increase reps">+</button
+        >
       </div>
     </section>
 
@@ -154,7 +181,9 @@
     font-family: var(--font-mono);
     font-size: 1.4rem;
     font-weight: 700;
-    transition: background 120ms ease, transform 80ms ease;
+    transition:
+      background 120ms ease,
+      transform 80ms ease;
   }
   .stepper-btn:active {
     transform: scale(0.97);
@@ -175,11 +204,19 @@
   }
 
   @keyframes fade-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
   }
   @keyframes slide-up {
-    from { transform: translateY(20%); }
-    to { transform: translateY(0); }
+    from {
+      transform: translateY(20%);
+    }
+    to {
+      transform: translateY(0);
+    }
   }
 </style>

@@ -131,7 +131,9 @@
     }
   }
 
-  function phaseAccent(phase: Phase): 'phase-work' | 'phase-rest' | 'phase-warn' | '' {
+  function phaseAccent(
+    phase: Phase,
+  ): 'phase-work' | 'phase-rest' | 'phase-warn' | '' {
     switch (phase.kind) {
       case 'getReady':
         return 'phase-warn';
@@ -148,7 +150,7 @@
   function displayedExercise(s: State): Exercise | null {
     const { phase, queue } = s;
     if (phase.kind === 'getReady') {
-      return queue.length > 0 ? exerciseBySlug[queue[0]!.slug] ?? null : null;
+      return queue.length > 0 ? (exerciseBySlug[queue[0]!.slug] ?? null) : null;
     }
     if (
       phase.kind === 'work' ||
@@ -210,22 +212,29 @@
 
   // ---------------- Reactive derivations ----------------
 
-  const exercise = $derived(machineState ? displayedExercise(machineState) : null);
+  const exercise = $derived(
+    machineState ? displayedExercise(machineState) : null,
+  );
   const exerciseName = $derived(exercise?.name ?? '');
   const exercisePattern = $derived(exercise?.pattern ?? '');
-  const phaseText = $derived(machineState ? phaseLabel(machineState.phase) : '');
-  const phaseClass = $derived(machineState ? phaseAccent(machineState.phase) : '');
+  const phaseText = $derived(
+    machineState ? phaseLabel(machineState.phase) : '',
+  );
+  const phaseClass = $derived(
+    machineState ? phaseAccent(machineState.phase) : '',
+  );
   const setText = $derived(machineState ? setCountText(machineState) : '');
   const reps = $derived(machineState ? repsText(machineState) : null);
   const weight = $derived(machineState ? weightText(machineState) : null);
   const timeText = $derived(
-    machineState ? formatMs(Math.max(0, msLeft(machineState, nowMs))) : '0:00'
+    machineState ? formatMs(Math.max(0, msLeft(machineState, nowMs))) : '0:00',
   );
   const paused = $derived(machineState ? isPaused(machineState) : false);
   const blockedAvailable = $derived(
     machineState !== null &&
-      (machineState.phase.kind === 'work' || machineState.phase.kind === 'restBetweenSets') &&
-      machineState.phase.queueIndex < machineState.queue.length - 1
+      (machineState.phase.kind === 'work' ||
+        machineState.phase.kind === 'restBetweenSets') &&
+      machineState.phase.queueIndex < machineState.queue.length - 1,
   );
   const specTappable = $derived(
     machineState !== null &&
@@ -233,7 +242,7 @@
       exercise.block === 'strength' &&
       (machineState.phase.kind === 'getReady' ||
         machineState.phase.kind === 'work' ||
-        machineState.phase.kind === 'restBetweenSets')
+        machineState.phase.kind === 'restBetweenSets'),
   );
 
   // Fire the deload sheet the first time we land on a strength exercise this
@@ -250,7 +259,8 @@
     if (actuals[slug]?.deloadDecision) return;
     const recent = getRecentOutcomes(slug, location, 1);
     if (recent[0]?.outcome !== 'deload-suggested') return;
-    const currentWeight = getWorkingWeight(slug, location) ?? exercise.startingWeightKg;
+    const currentWeight =
+      getWorkingWeight(slug, location) ?? exercise.startingWeightKg;
     if (currentWeight == null) return;
     deloadContext = { slug, weightKg: currentWeight };
     deloadOpen = true;
@@ -539,7 +549,7 @@
 
 {#if view === 'prompt'}
   <ResumePrompt
-    canResume={canResume}
+    {canResume}
     phaseText={promptPhaseText}
     exerciseName={promptExerciseName}
     timeText={promptTimeText}
@@ -566,9 +576,21 @@
         <span class="exercise-name">{exerciseName}</span>
         <span class="peek-icon" aria-hidden="true">
           <svg viewBox="0 0 20 20" width="20" height="20">
-            <circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
-            <circle cx="10" cy="6" r="1" fill="currentColor"/>
-            <path d="M10 9v6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <circle
+              cx="10"
+              cy="10"
+              r="8.5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            />
+            <circle cx="10" cy="6" r="1" fill="currentColor" />
+            <path
+              d="M10 9v6"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+            />
           </svg>
         </span>
       </button>
@@ -680,13 +702,15 @@
   </div>
 
   {#if peekOpen && exercise}
-    <PeekSheet exercise={exercise} onDismiss={closePeek} />
+    <PeekSheet {exercise} onDismiss={closePeek} />
   {/if}
 
   {#if actualOpen && exercise && exercise.block === 'strength'}
     <ActualSheet
-      exercise={exercise}
-      currentWeightKg={getWorkingWeight(exercise.slug, getLastLocation()) ?? exercise.startingWeightKg ?? null}
+      {exercise}
+      currentWeightKg={getWorkingWeight(exercise.slug, getLastLocation()) ??
+        exercise.startingWeightKg ??
+        null}
       currentReps={exercise.reps ?? 0}
       onDismiss={closeActual}
     />
@@ -740,7 +764,10 @@
     font-weight: 700;
     letter-spacing: 0.16em;
     text-transform: uppercase;
-    transition: color 120ms ease, border-color 120ms ease, background 120ms ease;
+    transition:
+      color 120ms ease,
+      border-color 120ms ease,
+      background 120ms ease;
   }
   .end-btn:active {
     color: var(--danger);
@@ -900,7 +927,10 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    transition: background 120ms ease, transform 80ms ease, border-color 120ms ease;
+    transition:
+      background 120ms ease,
+      transform 80ms ease,
+      border-color 120ms ease;
   }
   .ctrl:active {
     transform: scale(0.97);

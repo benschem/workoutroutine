@@ -33,7 +33,11 @@ const SESSION_START_MS = 1_000_000;
 
 describe('persistence', () => {
   it('createActive writes a fresh session', () => {
-    const persisted = createActive([{ slug: GOBLET_SQUAT }], [], SESSION_START_MS);
+    const persisted = createActive(
+      [{ slug: GOBLET_SQUAT }],
+      [],
+      SESSION_START_MS,
+    );
     expect(persisted.events).toEqual([]);
     expect(persisted.lastEventAt).toBe(SESSION_START_MS);
 
@@ -49,7 +53,10 @@ describe('persistence', () => {
       { action: { type: 'togglePause' }, atMs: SESSION_START_MS + 10_000 },
       { action: { type: 'togglePause' }, atMs: SESSION_START_MS + 20_000 },
       { action: { type: 'skipForward' }, atMs: SESSION_START_MS + 25_000 },
-      { action: { type: 'nudge', deltaMs: 15_000 }, atMs: SESSION_START_MS + 30_000 },
+      {
+        action: { type: 'nudge', deltaMs: 15_000 },
+        atMs: SESSION_START_MS + 30_000,
+      },
       { action: { type: 'blocked' }, atMs: SESSION_START_MS + 40_000 },
     ];
 
@@ -103,7 +110,11 @@ describe('persistence', () => {
   });
 
   it('setActual writes per slug and survives reload', () => {
-    createActive([{ slug: GOBLET_SQUAT }, { slug: ROMANIAN_DEADLIFT }], [], SESSION_START_MS);
+    createActive(
+      [{ slug: GOBLET_SQUAT }, { slug: ROMANIAN_DEADLIFT }],
+      [],
+      SESSION_START_MS,
+    );
     setActual(GOBLET_SQUAT, { weightKg: 22.5, reps: 6 });
     setActual(ROMANIAN_DEADLIFT, { reps: 8 });
     const actuals = readActuals();
@@ -113,7 +124,10 @@ describe('persistence', () => {
     const loaded = loadActive(SESSION_START_MS + 1000);
     expect(loaded.status).toBe('ok');
     if (loaded.status !== 'ok') throw new Error('unreachable');
-    expect(loaded.persisted.actuals?.[GOBLET_SQUAT]).toEqual({ weightKg: 22.5, reps: 6 });
+    expect(loaded.persisted.actuals?.[GOBLET_SQUAT]).toEqual({
+      weightKg: 22.5,
+      reps: 6,
+    });
   });
 
   it('setActual merges partial updates (e.g. deload decision separately)', () => {
@@ -131,7 +145,10 @@ describe('persistence', () => {
   it('appendEvent updates lastEventAt for staleness window', () => {
     createActive([{ slug: GOBLET_SQUAT }], [], SESSION_START_MS);
     const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
-    appendEvent({ type: 'togglePause' }, SESSION_START_MS + SIX_HOURS_MS - 1_000);
+    appendEvent(
+      { type: 'togglePause' },
+      SESSION_START_MS + SIX_HOURS_MS - 1_000,
+    );
     const result = loadActive(SESSION_START_MS + SIX_HOURS_MS + 5_000);
     // lastEventAt advanced by appendEvent → elapsed since lastEvent < 6h → ok
     expect(result.status).toBe('ok');

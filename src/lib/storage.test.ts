@@ -91,10 +91,16 @@ describe('session history', () => {
     localStorage.setItem(
       'gym:sessionHistory',
       JSON.stringify([
-        { at: NOW, location: 'gym', durationMs: 1, completedCount: 1, removedCount: 0 },
+        {
+          at: NOW,
+          location: 'gym',
+          durationMs: 1,
+          completedCount: 1,
+          removedCount: 0,
+        },
         { at: 'no', location: 'gym' },
         { location: 'mars', at: NOW },
-      ])
+      ]),
     );
     const all = getSessionHistory();
     expect(all).toHaveLength(1);
@@ -145,7 +151,7 @@ describe('working weights', () => {
       JSON.stringify({
         'goblet-squat': { gym: 20, home: 'nope' },
         'romanian-deadlift': null,
-      })
+      }),
     );
     expect(getWorkingWeight('goblet-squat', 'gym')).toBe(20);
     expect(getWorkingWeight('goblet-squat', 'home')).toBeNull();
@@ -173,17 +179,22 @@ describe('exercise outcomes', () => {
   it('filters by location', () => {
     appendOutcome('goblet-squat', 'gym', 'hold', NOW - 1000);
     appendOutcome('goblet-squat', 'home', 'progress', NOW);
-    expect(getRecentOutcomes('goblet-squat', 'gym').map((r) => r.outcome)).toEqual([
-      'hold',
-    ]);
-    expect(getRecentOutcomes('goblet-squat', 'home').map((r) => r.outcome)).toEqual([
-      'progress',
-    ]);
+    expect(
+      getRecentOutcomes('goblet-squat', 'gym').map((r) => r.outcome),
+    ).toEqual(['hold']);
+    expect(
+      getRecentOutcomes('goblet-squat', 'home').map((r) => r.outcome),
+    ).toEqual(['progress']);
   });
 
   it('caps stored outcomes at 10 per slug (rolling)', () => {
     for (let i = 0; i < 15; i++) {
-      appendOutcome('goblet-squat', 'gym', i % 2 === 0 ? 'progress' : 'hold', NOW + i);
+      appendOutcome(
+        'goblet-squat',
+        'gym',
+        i % 2 === 0 ? 'progress' : 'hold',
+        NOW + i,
+      );
     }
     const recent = getRecentOutcomes('goblet-squat', 'gym', 20);
     expect(recent).toHaveLength(10);

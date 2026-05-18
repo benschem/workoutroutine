@@ -6,4 +6,4 @@
   let queue = $state<QueueEntry[]>(buildInitialQueue(getLastLocation()));
 </script>
 
-<ExerciseList queue={queue} mode="readonly" />
+<ExerciseList {queue} mode="readonly" />

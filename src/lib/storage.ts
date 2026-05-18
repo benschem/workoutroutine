@@ -153,7 +153,7 @@ export function appendSessionRecord(record: SessionRecord): void {
 
 export function sessionsInLastNDays(
   n: number,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
 ): SessionRecord[] {
   const cutoff = nowMs - n * MS_PER_DAY;
   return getSessionHistory().filter((r) => r.at >= cutoff);
@@ -166,14 +166,17 @@ function readWorkingWeights(): Record<string, WorkingWeightEntry> {
   if (!stored) return {};
   try {
     const parsed = JSON.parse(stored);
-    if (parsed == null || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    if (parsed == null || typeof parsed !== 'object' || Array.isArray(parsed))
+      return {};
     const out: Record<string, WorkingWeightEntry> = {};
     for (const [slug, value] of Object.entries(parsed)) {
       if (value == null || typeof value !== 'object') continue;
       const entry: WorkingWeightEntry = {};
       const v = value as { gym?: unknown; home?: unknown };
-      if (typeof v.gym === 'number' && Number.isFinite(v.gym)) entry.gym = v.gym;
-      if (typeof v.home === 'number' && Number.isFinite(v.home)) entry.home = v.home;
+      if (typeof v.gym === 'number' && Number.isFinite(v.gym))
+        entry.gym = v.gym;
+      if (typeof v.home === 'number' && Number.isFinite(v.home))
+        entry.home = v.home;
       out[slug] = entry;
     }
     return out;
@@ -182,7 +185,10 @@ function readWorkingWeights(): Record<string, WorkingWeightEntry> {
   }
 }
 
-export function getWorkingWeight(slug: string, location: Location): number | null {
+export function getWorkingWeight(
+  slug: string,
+  location: Location,
+): number | null {
   const all = readWorkingWeights();
   const entry = all[slug];
   if (!entry) return null;
@@ -193,7 +199,7 @@ export function getWorkingWeight(slug: string, location: Location): number | nul
 export function setWorkingWeight(
   slug: string,
   location: Location,
-  kg: number
+  kg: number,
 ): void {
   const storage = getStorage();
   if (!storage) return;
@@ -216,7 +222,8 @@ function readExerciseOutcomes(): Record<string, StoredOutcome[]> {
   if (!stored) return {};
   try {
     const parsed = JSON.parse(stored);
-    if (parsed == null || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    if (parsed == null || typeof parsed !== 'object' || Array.isArray(parsed))
+      return {};
     const out: Record<string, StoredOutcome[]> = {};
     for (const [slug, list] of Object.entries(parsed)) {
       if (!Array.isArray(list)) continue;
@@ -228,7 +235,7 @@ function readExerciseOutcomes(): Record<string, StoredOutcome[]> {
           (r.outcome === 'progress' ||
             r.outcome === 'hold' ||
             r.outcome === 'deload-suggested') &&
-          typeof r.at === 'number'
+          typeof r.at === 'number',
       );
       if (filtered.length > 0) out[slug] = filtered;
     }
@@ -242,7 +249,7 @@ export function appendOutcome(
   slug: string,
   location: Location,
   outcome: Outcome,
-  at: number = Date.now()
+  at: number = Date.now(),
 ): void {
   const storage = getStorage();
   if (!storage) return;
@@ -265,7 +272,7 @@ export function appendOutcome(
 export function getRecentOutcomes(
   slug: string,
   location: Location,
-  limit: number = OUTCOMES_PER_SLUG_CAP
+  limit: number = OUTCOMES_PER_SLUG_CAP,
 ): StoredOutcome[] {
   const all = readExerciseOutcomes();
   const list = all[slug] ?? [];

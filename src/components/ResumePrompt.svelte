@@ -49,11 +49,7 @@
         Resume
       </button>
     {/if}
-    <button
-      class="btn btn--ghost"
-      type="button"
-      onclick={onDiscard}
-    >
+    <button class="btn btn--ghost" type="button" onclick={onDiscard}>
       Discard {canResume ? 'and start over' : ''}
     </button>
   </div>

@@ -21,9 +21,7 @@ export default defineConfig({
       base: BASE,
       scope: BASE,
       workbox: {
-        globPatterns: [
-          '**/*.{js,css,html,svg,png,webp,woff2,webmanifest}',
-        ],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,webmanifest}'],
         navigateFallback: `${BASE}index.html`,
         // Don't have Workbox attempt runtime caching — everything we need
         // is in the precache.
