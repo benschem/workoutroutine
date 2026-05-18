@@ -2,6 +2,7 @@
 import Base from '@/layouts/Base.astro';
 import { allExercises, type Exercise } from '@/data/session';
 import { link } from '@/lib/link';
+import WorkingWeightEditor from '@/components/WorkingWeightEditor.svelte';
 
 export async function getStaticPaths() {
   return allExercises.map((exercise) => ({
@@ -50,6 +51,7 @@ const videoSideHref = exercise.videoSide ? link(exercise.videoSide) : null;
     <section class="show-spec">
       <p class="h2 show-spec-line">{formatSpec(exercise)}</p>
       <p class="muted show-timing">{formatTiming(exercise)}</p>
+      <WorkingWeightEditor exercise={exercise} client:only="svelte" />
     </section>
 
     <section
