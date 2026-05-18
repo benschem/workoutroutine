@@ -1,6 +1,7 @@
 ---
 import Base from '@/layouts/Base.astro';
-import HomeList from '@/components/HomeList.svelte';
+import HomeHistory from '@/components/HomeHistory.svelte';
+import HomeResume from '@/components/HomeResume.svelte';
 import { link } from '@/lib/link';
 
 const startHref = link('tweak');
@@ -8,6 +9,17 @@ const routineHref = link('routine');
 ---
 
 <Base title="Gym">
+  <script is:inline>
+    // Synchronous flag set before the body paints so the hero+CTA never
+    // flashes when an in-progress session is going to take over the page.
+    try {
+      if (localStorage.getItem('gym:activeSession')) {
+        document.documentElement.classList.add('has-active-session');
+      }
+    } catch (_) {
+      // private mode, etc. — fall through, banner just won't pre-hide.
+    }
+  </script>
   <main class="app home">
     <aside class="ios-hint" id="ios-hint" hidden>
       <div class="ios-hint-text">
@@ -79,7 +91,7 @@ const routineHref = link('routine');
     if (lastMs === null) {
       heroEl.dataset.state = 'first';
       headlineEl.textContent = "LET’S GO.";
-      subEl.textContent = 'first session.';
+      subEl.textContent = 'First session.';
       return;
     }
     const days = daysSince(lastMs);
@@ -133,6 +145,19 @@ const routineHref = link('routine');
   .home {
     gap: var(--space-3);
   }
+  /* Active-session state, set synchronously above, hides the normal home
+     so the resume banner can stand alone. Removed on Discard. */
+  :global(.has-active-session) #home-default {
+    display: none;
+  }
+  #home-default {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding-top: var(--space-2);
+  }
+
+  /* Header: small mono caps date overline, then the hero stat. */
   .home-header {
     display: flex;
     flex-direction: column;

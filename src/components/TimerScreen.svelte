@@ -84,7 +84,15 @@
       return;
     }
     state = result.state;
-    if (result.persisted.events.length === 0) {
+    // The home-screen resume banner already confirmed the user's intent;
+    // ?resume=1 tells us to skip the in-page prompt and pick up directly.
+    const params = new URLSearchParams(window.location.search);
+    const skipPrompt = params.get('resume') === '1';
+    if (result.persisted.events.length === 0 || skipPrompt) {
+      if (state.phase.kind === 'done') {
+        finishSession();
+        return;
+      }
       startTimer();
     } else {
       canResume = true;
