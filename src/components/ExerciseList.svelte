@@ -7,16 +7,18 @@
   type Props = {
     queue: QueueEntry[];
     mode?: 'readonly' | 'editable';
+    inactiveSlugs?: Set<string>;
     onReorder?: (fromIndex: number, toIndex: number) => void;
-    onRemove?: (slug: string) => void;
+    onToggleInactive?: (slug: string) => void;
     onShuffleBlock?: (block: Block) => void;
   };
 
   let {
     queue,
     mode = 'readonly',
+    inactiveSlugs,
     onReorder,
-    onRemove,
+    onToggleInactive,
     onShuffleBlock,
   }: Props = $props();
 
@@ -211,9 +213,11 @@
     {/if}
 
     {#if mode === 'editable'}
+      {@const isInactive = inactiveSlugs?.has(entry.slug) ?? false}
       <div
         class="row editable-row"
         class:dragging={draggingSlug === entry.slug}
+        class:inactive={isInactive}
         style={draggingSlug === entry.slug
           ? `transform: translateY(${dragOffsetY}px) scale(1.02);`
           : ''}
@@ -245,10 +249,13 @@
           <span class="row-pattern">{exercise?.pattern}</span>
         </div>
         <button
-          class="remove-btn"
+          class="toggle-btn"
           data-no-drag
-          aria-label={`Remove ${exercise?.name ?? entry.slug}`}
-          onclick={() => onRemove?.(entry.slug)}
+          aria-label={isInactive
+            ? `Add ${exercise?.name ?? entry.slug} back`
+            : `Drop ${exercise?.name ?? entry.slug}`}
+          aria-pressed={isInactive}
+          onclick={() => onToggleInactive?.(entry.slug)}
           type="button"
         >
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
@@ -332,16 +339,13 @@
     align-items: center;
     justify-content: center;
     color: var(--muted);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-pill);
+    border: none;
     background: transparent;
     flex: 0 0 auto;
-    transition: color 120ms ease, border-color 120ms ease, background 120ms ease;
+    transition: color 120ms ease;
   }
   .block-shuffle:active {
     color: var(--fg);
-    border-color: var(--border-strong);
-    background: var(--surface-2);
   }
 
   .row {
@@ -384,7 +388,26 @@
     transition: none;
     cursor: grabbing;
   }
-  .editable-row .remove-btn {
+  /* Inactive: kept in the list so the user can see what they dropped and
+     get it back with one tap. Text dims, name strikes through, × rotates
+     to + as a 'restore' cue. */
+  .editable-row.inactive .row-name {
+    color: var(--dim);
+    text-decoration: line-through;
+    text-decoration-color: var(--dim);
+    text-decoration-thickness: 1px;
+  }
+  .editable-row.inactive .row-pattern {
+    color: var(--dim);
+    opacity: 0.7;
+  }
+  .editable-row.inactive .drag-handle {
+    opacity: 0.4;
+  }
+  .editable-row.inactive .toggle-btn svg {
+    transform: rotate(45deg);
+  }
+  .editable-row .toggle-btn {
     cursor: pointer;
   }
   .has-drag .row:not(.dragging) {
@@ -436,23 +459,23 @@
     padding-right: 2px;
   }
 
-  .remove-btn {
+  .toggle-btn {
     color: var(--muted);
     width: 44px;
     height: 44px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-pill);
+    border: none;
     background: transparent;
-    transition: color 120ms ease, border-color 120ms ease, background 120ms ease;
+    transition: color 120ms ease;
     flex: 0 0 auto;
   }
-  .remove-btn:active {
-    color: var(--danger);
-    border-color: var(--danger);
-    background: rgba(255, 64, 96, 0.12);
+  .toggle-btn svg {
+    transition: transform 180ms ease;
+  }
+  .toggle-btn:active {
+    color: var(--fg);
   }
 
   .empty {

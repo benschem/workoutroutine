@@ -1,6 +1,30 @@
-import { exercisesFor, type Block, type Location } from '@/data/session';
+import {
+  exerciseBySlug,
+  exercisesFor,
+  session,
+  type Block,
+  type Location,
+} from '@/data/session';
 
 export type QueueEntry = { slug: string; block: Block };
+
+// Whole-session wall-clock estimate. Mirrors the timer state machine:
+// each exercise contributes sets * work + (sets-1) * restBetweenSets, plus
+// restBetweenExercises[upcoming.block] for each transition, plus getReady.
+export function estimateSessionDurationMinutes(queue: QueueEntry[]): number {
+  if (queue.length === 0) return 0;
+  let totalSec = session.getReadySeconds;
+  for (let index = 0; index < queue.length; index++) {
+    const ex = exerciseBySlug[queue[index]!.slug]!;
+    totalSec += ex.sets * ex.workSeconds;
+    totalSec += (ex.sets - 1) * ex.restSeconds;
+    if (index < queue.length - 1) {
+      const nextEx = exerciseBySlug[queue[index + 1]!.slug]!;
+      totalSec += session.restBetweenExercisesSeconds[nextEx.block];
+    }
+  }
+  return Math.round(totalSec / 60);
+}
 
 export function buildInitialQueue(location: Location): QueueEntry[] {
   return [
