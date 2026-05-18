@@ -9,9 +9,9 @@
 
   let { exercise, onDismiss }: Props = $props();
 
-  const videoFrontHref = exercise.videoFront ? link(exercise.videoFront) : null;
-  const videoSideHref = exercise.videoSide ? link(exercise.videoSide) : null;
-  const isStubDescription = exercise.description.startsWith('TODO:');
+  const videoFrontHref = $derived(exercise.videoFront ? link(exercise.videoFront) : null);
+  const videoSideHref = $derived(exercise.videoSide ? link(exercise.videoSide) : null);
+  const isStubDescription = $derived(exercise.description.startsWith('TODO:'));
 
   function handleBackdropClick(event: MouseEvent) {
     if (event.target === event.currentTarget) onDismiss();
@@ -55,7 +55,7 @@
       </div>
     {/if}
 
-    <p class:list={['peek-prose', isStubDescription && 'todo']}>
+    <p class={['peek-prose', isStubDescription && 'todo']}>
       {exercise.description}
     </p>
 
@@ -64,7 +64,7 @@
         <h3 class="label-section">Tips</h3>
         <ul class="bullets">
           {#each exercise.tips as tip}
-            <li class:list={['bullet', tip.startsWith('TODO:') && 'todo']}>{tip}</li>
+            <li class={['bullet', tip.startsWith('TODO:') && 'todo']}>{tip}</li>
           {/each}
         </ul>
       </section>
@@ -75,7 +75,7 @@
         <h3 class="label-section">Avoid</h3>
         <ul class="bullets">
           {#each exercise.thingsToAvoid as item}
-            <li class:list={['bullet', item.startsWith('TODO:') && 'todo']}>{item}</li>
+            <li class={['bullet', item.startsWith('TODO:') && 'todo']}>{item}</li>
           {/each}
         </ul>
       </section>

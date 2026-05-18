@@ -46,7 +46,7 @@
   type View = 'loading' | 'prompt' | 'timer' | 'redirecting';
 
   let view = $state<View>('loading');
-  let state = $state<State | null>(null);
+  let machineState = $state<State | null>(null);
   let nowMs = $state(Date.now());
   let canResume = $state(true);
   let promptPhaseText = $state('');
@@ -83,23 +83,23 @@
       view = 'prompt';
       return;
     }
-    state = result.state;
+    machineState = result.state;
     // The home-screen resume banner already confirmed the user's intent;
     // ?resume=1 tells us to skip the in-page prompt and pick up directly.
     const params = new URLSearchParams(window.location.search);
     const skipPrompt = params.get('resume') === '1';
     if (result.persisted.events.length === 0 || skipPrompt) {
-      if (state.phase.kind === 'done') {
+      if (machineState.phase.kind === 'done') {
         finishSession();
         return;
       }
       startTimer();
     } else {
       canResume = true;
-      promptPhaseText = phaseLabel(state.phase);
-      const ex = displayedExercise(state);
+      promptPhaseText = phaseLabel(machineState.phase);
+      const ex = displayedExercise(machineState);
       promptExerciseName = ex?.name ?? null;
-      promptTimeText = formatMs(Math.max(0, msLeft(state, Date.now())));
+      promptTimeText = formatMs(Math.max(0, msLeft(machineState, Date.now())));
       view = 'prompt';
     }
   });
@@ -210,30 +210,30 @@
 
   // ---------------- Reactive derivations ----------------
 
-  const exercise = $derived(state ? displayedExercise(state) : null);
+  const exercise = $derived(machineState ? displayedExercise(machineState) : null);
   const exerciseName = $derived(exercise?.name ?? '');
   const exercisePattern = $derived(exercise?.pattern ?? '');
-  const phaseText = $derived(state ? phaseLabel(state.phase) : '');
-  const phaseClass = $derived(state ? phaseAccent(state.phase) : '');
-  const setText = $derived(state ? setCountText(state) : '');
-  const reps = $derived(state ? repsText(state) : null);
-  const weight = $derived(state ? weightText(state) : null);
+  const phaseText = $derived(machineState ? phaseLabel(machineState.phase) : '');
+  const phaseClass = $derived(machineState ? phaseAccent(machineState.phase) : '');
+  const setText = $derived(machineState ? setCountText(machineState) : '');
+  const reps = $derived(machineState ? repsText(machineState) : null);
+  const weight = $derived(machineState ? weightText(machineState) : null);
   const timeText = $derived(
-    state ? formatMs(Math.max(0, msLeft(state, nowMs))) : '0:00'
+    machineState ? formatMs(Math.max(0, msLeft(machineState, nowMs))) : '0:00'
   );
-  const paused = $derived(state ? isPaused(state) : false);
+  const paused = $derived(machineState ? isPaused(machineState) : false);
   const blockedAvailable = $derived(
-    state !== null &&
-      (state.phase.kind === 'work' || state.phase.kind === 'restBetweenSets') &&
-      state.phase.queueIndex < state.queue.length - 1
+    machineState !== null &&
+      (machineState.phase.kind === 'work' || machineState.phase.kind === 'restBetweenSets') &&
+      machineState.phase.queueIndex < machineState.queue.length - 1
   );
   const specTappable = $derived(
-    state !== null &&
+    machineState !== null &&
       exercise !== null &&
       exercise.block === 'strength' &&
-      (state.phase.kind === 'getReady' ||
-        state.phase.kind === 'work' ||
-        state.phase.kind === 'restBetweenSets')
+      (machineState.phase.kind === 'getReady' ||
+        machineState.phase.kind === 'work' ||
+        machineState.phase.kind === 'restBetweenSets')
   );
 
   // Fire the deload sheet the first time we land on a strength exercise this
@@ -266,9 +266,9 @@
       tick();
       if (
         view === 'timer' &&
-        state !== null &&
-        state.phase.kind !== 'done' &&
-        !isPaused(state) &&
+        machineState !== null &&
+        machineState.phase.kind !== 'done' &&
+        !isPaused(machineState) &&
         document.visibilityState === 'visible'
       ) {
         rafHandle = requestAnimationFrame(loop);
@@ -285,18 +285,18 @@
   }
 
   function tick() {
-    if (!state) return;
+    if (!machineState) return;
     const at = Date.now();
     nowMs = at;
-    const prev = state;
+    const prev = machineState;
     const next = reduce(prev, { type: 'tick' }, at);
     if (next !== prev) {
       handleTransition(prev, next, at);
-      state = next;
+      machineState = next;
     }
-    detectCountdown(state, at);
-    updateTitle(state, at);
-    if (state.phase.kind === 'done') {
+    detectCountdown(machineState, at);
+    updateTitle(machineState, at);
+    if (machineState.phase.kind === 'done') {
       finishSession();
     }
   }
@@ -304,25 +304,25 @@
   // ---------------- Dispatch (persisted) ----------------
 
   function dispatch(action: PersistableAction) {
-    if (!state) return;
+    if (!machineState) return;
     const at = Date.now();
-    const prev = state;
+    const prev = machineState;
     const next = reduce(prev, action, at);
     if (next === prev) return; // no-op (e.g., Blocked on last exercise)
     appendEvent(action, at);
     nowMs = at;
     handleTransition(prev, next, at);
-    state = next;
-    detectCountdown(state, at);
-    updateTitle(state, at);
-    if (state.phase.kind === 'done') {
+    machineState = next;
+    detectCountdown(machineState, at);
+    updateTitle(machineState, at);
+    if (machineState.phase.kind === 'done') {
       finishSession();
       return;
     }
     // Re-arm the rAF loop in case togglePause/etc. just unfroze it.
     if (
       view === 'timer' &&
-      !isPaused(state) &&
+      !isPaused(machineState) &&
       document.visibilityState === 'visible'
     ) {
       startRaf();
@@ -428,14 +428,14 @@
   // ---------------- Start / end ----------------
 
   function startTimer() {
-    if (!state) return;
+    if (!machineState) return;
     view = 'timer';
     const at = Date.now();
-    prevMsLeft = msLeft(state, at);
+    prevMsLeft = msLeft(machineState, at);
     nowMs = at;
     void acquireWakeLock();
     attachListeners();
-    updateTitle(state, at);
+    updateTitle(machineState, at);
     startRaf();
   }
 
@@ -467,8 +467,8 @@
       window.location.replace(link('tweak'));
       return;
     }
-    state = result.state;
-    if (state.phase.kind === 'done') {
+    machineState = result.state;
+    if (machineState.phase.kind === 'done') {
       // Replay says we're already done — go straight to done screen
       finishSession();
       return;
@@ -546,7 +546,7 @@
     onResume={canResume ? handleResume : undefined}
     onDiscard={handleDiscard}
   />
-{:else if view === 'timer' && state}
+{:else if view === 'timer' && machineState}
   <div class="timer {phaseClass}" class:paused>
     <header class="timer-top">
       <button

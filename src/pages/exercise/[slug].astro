@@ -1,8 +1,8 @@
 ---
-import Base from '@/layouts/Base.astro';
-import { allExercises, type Exercise } from '@/data/session';
-import { link } from '@/lib/link';
-import WorkingWeightEditor from '@/components/WorkingWeightEditor.svelte';
+import Base from "@/layouts/Base.astro";
+import { allExercises, type Exercise } from "@/data/session";
+import { link } from "@/lib/link";
+import WorkingWeightEditor from "@/components/WorkingWeightEditor.svelte";
 
 export async function getStaticPaths() {
   return allExercises.map((exercise) => ({
@@ -18,20 +18,20 @@ interface Props {
 const { exercise } = Astro.props;
 
 function formatSpec(e: Exercise): string {
-  if (e.block === 'strength' && e.reps !== undefined) {
+  if (e.block === "strength" && e.reps !== undefined) {
     return `${e.sets} × ${e.reps} reps`;
   }
   return `${e.sets} × ${e.workSeconds}s hold`;
 }
 
 function formatTiming(e: Exercise): string {
-  if (e.block === 'strength') {
+  if (e.block === "strength") {
     return `~${e.workSeconds}s work · ${e.restSeconds}s rest between sets`;
   }
   return `${e.restSeconds}s rest between holds`;
 }
 
-const isStubDescription = exercise.description.startsWith('TODO:');
+const isStubDescription = exercise.description.startsWith("TODO:");
 const homeHref = link();
 const videoFrontHref = exercise.videoFront ? link(exercise.videoFront) : null;
 const videoSideHref = exercise.videoSide ? link(exercise.videoSide) : null;
@@ -39,7 +39,11 @@ const videoSideHref = exercise.videoSide ? link(exercise.videoSide) : null;
 
 <Base title={exercise.name}>
   <main class="app show">
-    <a href={homeHref} class="linkish">← Back</a>
+    <a
+      href={homeHref}
+      class="linkish"
+      >← Back</a
+    >
 
     <header class="show-header">
       <p class="label show-pattern-label">
@@ -51,7 +55,10 @@ const videoSideHref = exercise.videoSide ? link(exercise.videoSide) : null;
     <section class="show-spec">
       <p class="h2 show-spec-line">{formatSpec(exercise)}</p>
       <p class="muted show-timing">{formatTiming(exercise)}</p>
-      <WorkingWeightEditor exercise={exercise} client:only="svelte" />
+      <WorkingWeightEditor
+        exercise={exercise}
+        client:only="svelte"
+      />
     </section>
 
     <section
@@ -61,82 +68,114 @@ const videoSideHref = exercise.videoSide ? link(exercise.videoSide) : null;
       hidden
     >
       <h2 class="label-section">Recent</h2>
-      <ul class="recent-list" id="recent-list"></ul>
+      <ul
+        class="recent-list"
+        id="recent-list"
+      >
+      </ul>
     </section>
 
     <div class="show-assets">
-      {videoFrontHref ? (
-        <div class="asset asset--video">
-          <video src={videoFrontHref} autoplay muted loop playsinline />
-          {videoSideHref && <video src={videoSideHref} autoplay muted loop playsinline />}
-        </div>
-      ) : (
-        <div class="placeholder placeholder--gif">
-          <span class="placeholder-label">{exercise.pattern}</span>
-          <span class="placeholder-note">demo</span>
-        </div>
-      )}
+      {
+        videoFrontHref ? (
+          <div class="asset asset--video">
+            <video
+              src={videoFrontHref}
+              autoplay
+              muted
+              loop
+              playsinline
+            />
+            {videoSideHref && (
+              <video
+                src={videoSideHref}
+                autoplay
+                muted
+                loop
+                playsinline
+              />
+            )}
+          </div>
+        ) : (
+          <div class="placeholder placeholder--gif">
+            <span class="placeholder-label">{exercise.pattern}</span>
+            <span class="placeholder-note">demo</span>
+          </div>
+        )
+      }
     </div>
 
     <section class="show-section">
       <h2 class="label-section">About</h2>
-      <p class:list={["show-prose", isStubDescription && 'todo']}>
+      <p class:list={["show-prose", isStubDescription && "todo"]}>
         {exercise.description}
       </p>
     </section>
 
-    {exercise.tips.length > 0 && (
-      <section class="show-section">
-        <h2 class="label-section">Tips</h2>
-        <ul class="bullets">
-          {exercise.tips.map((tip) => (
-            <li class:list={["bullet", tip.startsWith('TODO:') && 'todo']}>{tip}</li>
-          ))}
-        </ul>
-      </section>
-    )}
+    {
+      exercise.tips.length > 0 && (
+        <section class="show-section">
+          <h2 class="label-section">Tips</h2>
+          <ul class="bullets">
+            {exercise.tips.map((tip) => (
+              <li class:list={["bullet", tip.startsWith("TODO:") && "todo"]}>{tip}</li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
 
-    {exercise.thingsToAvoid.length > 0 && (
-      <section class="show-section">
-        <h2 class="label-section">Avoid</h2>
-        <ul class="bullets">
-          {exercise.thingsToAvoid.map((avoid) => (
-            <li class:list={["bullet", avoid.startsWith('TODO:') && 'todo']}>{avoid}</li>
-          ))}
-        </ul>
-      </section>
-    )}
+    {
+      exercise.thingsToAvoid.length > 0 && (
+        <section class="show-section">
+          <h2 class="label-section">Avoid</h2>
+          <ul class="bullets">
+            {exercise.thingsToAvoid.map((avoid) => (
+              <li class:list={["bullet", avoid.startsWith("TODO:") && "todo"]}>{avoid}</li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
 
-    {exercise.alternates.length > 0 && (
-      <section class="show-section">
-        <h2 class="label-section">Swap for</h2>
-        <p class="muted swap-intro">Other moves that fill <span class="pattern-badge">{exercise.pattern}</span>.</p>
-        <ul class="alternates">
-          {exercise.alternates.map((alt) => (
-            <li class="alternate">
-              <span class="alternate-name">{alt.name}</span>
-              <span class="alternate-note">{alt.note}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-    )}
+    {
+      exercise.alternates.length > 0 && (
+        <section class="show-section">
+          <h2 class="label-section">Swap for</h2>
+          <p class="muted swap-intro">
+            Other moves that fill <span class="pattern-badge">{exercise.pattern}</span>.
+          </p>
+          <ul class="alternates">
+            {exercise.alternates.map((alt) => (
+              <li class="alternate">
+                <span class="alternate-name">{alt.name}</span>
+                <span class="alternate-note">{alt.note}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
 
-    <a href={homeHref} class="btn btn--ghost mt-auto show-back-btn">Back to home</a>
+    <a
+      href={homeHref}
+      class="btn btn--ghost mt-auto show-back-btn"
+      >Back to home</a
+    >
   </main>
 </Base>
 
 <script>
-  import { getSessionHistory } from '@/lib/storage';
+  import { getSessionHistory } from "@/lib/storage";
 
   const RECENT_LIMIT = 15;
 
-  const section = document.getElementById('recent-history');
-  const list = document.getElementById('recent-list');
+  const section = document.getElementById("recent-history");
+  const list = document.getElementById("recent-list");
   if (section && list) {
     const slug = section.dataset.slug;
     if (slug) {
-      const rows: { at: number; weightKg?: number; reps: number; location: 'gym' | 'home' }[] = [];
+      const rows: { at: number; weightKg?: number; reps: number; location: "gym" | "home" }[] = [];
       for (const record of getSessionHistory()) {
         const entries = record.entries ?? [];
         for (const entry of entries) {
@@ -156,33 +195,33 @@ const videoSideHref = exercise.videoSide ? link(exercise.videoSide) : null;
       if (trimmed.length > 0) {
         const fmtDate = (at: number) => {
           const d = new Date(at);
-          const month = d.toLocaleDateString(undefined, { month: 'short' });
-          const day = String(d.getDate()).padStart(2, ' ');
+          const month = d.toLocaleDateString(undefined, { month: "short" });
+          const day = String(d.getDate()).padStart(2, " ");
           return `${month} ${day}`;
         };
         const fmtSpec = (weightKg: number | undefined, reps: number) =>
           weightKg != null ? `${weightKg} × ${reps}` : `${reps} reps`;
 
         for (const row of trimmed) {
-          const li = document.createElement('li');
-          li.className = 'recent-row';
+          const li = document.createElement("li");
+          li.className = "recent-row";
 
-          const date = document.createElement('span');
-          date.className = 'recent-date';
+          const date = document.createElement("span");
+          date.className = "recent-date";
           date.textContent = fmtDate(row.at);
 
-          const spec = document.createElement('span');
-          spec.className = 'recent-spec';
+          const spec = document.createElement("span");
+          spec.className = "recent-spec";
           spec.textContent = fmtSpec(row.weightKg, row.reps);
 
-          const loc = document.createElement('span');
-          loc.className = 'recent-loc';
+          const loc = document.createElement("span");
+          loc.className = "recent-loc";
           loc.textContent = row.location;
 
           li.append(date, spec, loc);
           list.append(li);
         }
-        section.removeAttribute('hidden');
+        section.removeAttribute("hidden");
       }
     }
   }
@@ -242,7 +281,7 @@ const videoSideHref = exercise.videoSide ? link(exercise.videoSide) : null;
     line-height: 1.55;
   }
   .bullet::before {
-    content: '';
+    content: "";
     position: absolute;
     left: 0;
     top: 0.65em;

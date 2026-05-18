@@ -9,9 +9,10 @@
 
   let { exercise }: Props = $props();
 
-  const supportsWeight =
-    exercise.block === 'strength' && exercise.startingWeightKg != null;
-  const increment = exercise.weightIncrementKg ?? 2.5;
+  const supportsWeight = $derived(
+    exercise.block === 'strength' && exercise.startingWeightKg != null
+  );
+  const increment = $derived(exercise.weightIncrementKg ?? 2.5);
 
   let ready = $state(false);
   let location = $state<Location>('gym');

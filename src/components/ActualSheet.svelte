@@ -11,10 +11,13 @@
 
   let { exercise, currentWeightKg, currentReps, onDismiss }: Props = $props();
 
-  const hasWeight = currentWeightKg != null;
-  const increment = exercise.weightIncrementKg ?? 2.5;
+  const hasWeight = $derived(currentWeightKg != null);
+  const increment = $derived(exercise.weightIncrementKg ?? 2.5);
 
+  // Sheet is one-shot: parent destroys and recreates it; props don't update in place.
+  // svelte-ignore state_referenced_locally
   let weight = $state(currentWeightKg ?? 0);
+  // svelte-ignore state_referenced_locally
   let reps = $state(currentReps);
 
   function nudgeWeight(delta: number) {

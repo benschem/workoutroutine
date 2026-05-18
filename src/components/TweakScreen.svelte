@@ -14,6 +14,8 @@
   import { link } from '@/lib/link';
 
   let location = $state<Location>(getLastLocation());
+  // Queue rebuilds explicitly in handleLocation; no implicit derivation needed.
+  // svelte-ignore state_referenced_locally
   let queue = $state<QueueEntry[]>(buildInitialQueue(location));
   let inactiveSlugs = $state<Set<string>>(new Set());
   let starting = $state(false);

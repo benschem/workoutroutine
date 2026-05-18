@@ -10,8 +10,8 @@
 
   let { exercise, currentWeightKg, onDecision }: Props = $props();
 
-  const increment = exercise.weightIncrementKg ?? 2.5;
-  const proposed = deloadWeight(currentWeightKg, increment);
+  const increment = $derived(exercise.weightIncrementKg ?? 2.5);
+  const proposed = $derived(deloadWeight(currentWeightKg, increment));
 </script>
 
 <div class="deload-backdrop" role="presentation">
