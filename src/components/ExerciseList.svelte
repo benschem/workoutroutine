@@ -26,6 +26,7 @@
   const MOVE_CANCEL_PX = 10;
 
   let draggingSlug = $state<string | null>(null);
+  let pressingSlug = $state<string | null>(null);
   let dragOffsetY = $state(0);
 
   let pressTimer: ReturnType<typeof setTimeout> | null = null;
@@ -52,6 +53,7 @@
     }
     pressTarget = null;
     pressPointerId = null;
+    pressingSlug = null;
   }
 
   function endDrag() {
@@ -88,10 +90,13 @@
       return;
     }
 
+    pressingSlug = slug;
+
     pressTimer = setTimeout(() => {
       pressTimer = null;
       if (targetForCapture && pointerIdForCapture !== null) {
         draggingSlug = slug;
+        pressingSlug = null;
         dragOffsetY = 0;
         try {
           targetForCapture.setPointerCapture(pointerIdForCapture);
@@ -175,6 +180,7 @@
   class="exercise-list"
   class:editable={mode === 'editable'}
   class:has-drag={draggingSlug !== null}
+  role={mode === 'editable' ? 'list' : undefined}
 >
   {#each queue as entry, i (entry.slug)}
     {@const exercise = exerciseBySlug[entry.slug]}
@@ -217,10 +223,12 @@
       <div
         class="row editable-row"
         class:dragging={draggingSlug === entry.slug}
+        class:pressing={pressingSlug === entry.slug}
         class:inactive={isInactive}
         style={draggingSlug === entry.slug
           ? `transform: translateY(${dragOffsetY}px) scale(1.02);`
           : ''}
+        role="listitem"
         use:registerRow={entry.slug}
         onpointerdown={(e) => handlePointerDown(e, entry.slug)}
       >
@@ -333,19 +341,22 @@
     background: var(--border);
   }
   .block-shuffle {
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     color: var(--muted);
-    border: none;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
     background: transparent;
     flex: 0 0 auto;
-    transition: color 120ms ease;
+    transition: color 120ms ease, border-color 120ms ease, background 120ms ease;
   }
   .block-shuffle:active {
     color: var(--fg);
+    border-color: var(--border-strong);
+    background: var(--surface-2);
   }
 
   .row {
@@ -370,9 +381,24 @@
     user-select: none;
     -webkit-user-select: none;
     cursor: grab;
+    transition: background 120ms ease, padding 120ms ease,
+      border-color 120ms ease;
   }
   .editable-row:active .row-name {
     font-weight: 800;
+  }
+  /* Long-press build-up: row fades to surface-2 just under the 350ms
+     threshold so visible tension confirms the press is registering before
+     the drag actually arms. Released early → quick fade back via the base
+     transition. */
+  .editable-row.pressing:not(.dragging) {
+    background: var(--surface-2);
+    border-bottom-color: transparent;
+    border-radius: var(--radius-md);
+    padding-left: var(--space-2);
+    padding-right: var(--space-2);
+    transition: background 280ms ease, padding 280ms ease,
+      border-color 280ms ease;
   }
   .editable-row.dragging {
     background: var(--surface-2);
