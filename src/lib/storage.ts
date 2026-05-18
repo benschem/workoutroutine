@@ -151,6 +151,34 @@ export function appendSessionRecord(record: SessionRecord): void {
   }
 }
 
+export function deleteSessionRecord(at: number): void {
+  const storage = getStorage();
+  if (!storage) return;
+  const history = getSessionHistory();
+  const filtered = history.filter((r) => r.at !== at);
+  if (filtered.length === history.length) return;
+  try {
+    storage.setItem(SESSION_HISTORY_KEY, JSON.stringify(filtered));
+  } catch {
+    // ignore
+  }
+}
+
+export function restoreSessionRecord(record: SessionRecord): void {
+  const storage = getStorage();
+  if (!storage) return;
+  const history = getSessionHistory();
+  // Insert in chronological order — rendering relies on push-in-order.
+  let i = history.length;
+  while (i > 0 && history[i - 1]!.at > record.at) i--;
+  history.splice(i, 0, record);
+  try {
+    storage.setItem(SESSION_HISTORY_KEY, JSON.stringify(history));
+  } catch {
+    // ignore
+  }
+}
+
 export function sessionsInLastNDays(
   n: number,
   nowMs: number = Date.now(),

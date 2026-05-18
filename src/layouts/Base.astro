@@ -1,5 +1,6 @@
 ---
 import '@/styles/global.css';
+import Toast from '@/components/Toast.svelte';
 
 interface Props {
   title?: string;
@@ -30,6 +31,7 @@ const { title = 'Gym', bodyClass } = Astro.props;
   </head>
   <body class={bodyClass}>
     <slot />
+    <Toast client:only="svelte" />
     <script>
       // Register the service worker. `registerType: 'prompt'` means an update
       // won't auto-swap; the waiting SW takes over on the next cold open, which

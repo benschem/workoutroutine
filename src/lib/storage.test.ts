@@ -2,9 +2,11 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   appendOutcome,
   appendSessionRecord,
+  deleteSessionRecord,
   getRecentOutcomes,
   getSessionHistory,
   getWorkingWeight,
+  restoreSessionRecord,
   sessionsInLastNDays,
   setWorkingWeight,
   type SessionRecord,
@@ -104,6 +106,54 @@ describe('session history', () => {
     );
     const all = getSessionHistory();
     expect(all).toHaveLength(1);
+  });
+
+  it('deleteSessionRecord removes only the matching record', () => {
+    appendSessionRecord(record({ at: NOW - 2 * MS_PER_DAY }));
+    appendSessionRecord(record({ at: NOW - MS_PER_DAY, location: 'home' }));
+    appendSessionRecord(record({ at: NOW }));
+    deleteSessionRecord(NOW - MS_PER_DAY);
+    const all = getSessionHistory();
+    expect(all).toHaveLength(2);
+    expect(all.map((r) => r.at)).toEqual([NOW - 2 * MS_PER_DAY, NOW]);
+  });
+
+  it('deleteSessionRecord on missing at is a no-op', () => {
+    appendSessionRecord(record({ at: NOW }));
+    deleteSessionRecord(NOW + 999);
+    const all = getSessionHistory();
+    expect(all).toHaveLength(1);
+    expect(all[0]!.at).toBe(NOW);
+  });
+
+  it('restoreSessionRecord inserts in chronological order', () => {
+    appendSessionRecord(record({ at: NOW - 3 * MS_PER_DAY }));
+    appendSessionRecord(record({ at: NOW - MS_PER_DAY }));
+    appendSessionRecord(record({ at: NOW }));
+    restoreSessionRecord(
+      record({ at: NOW - 2 * MS_PER_DAY, location: 'home' }),
+    );
+    const all = getSessionHistory();
+    expect(all.map((r) => r.at)).toEqual([
+      NOW - 3 * MS_PER_DAY,
+      NOW - 2 * MS_PER_DAY,
+      NOW - MS_PER_DAY,
+      NOW,
+    ]);
+    expect(all[1]!.location).toBe('home');
+  });
+
+  it('delete then restore round-trips to the original state', () => {
+    appendSessionRecord(record({ at: NOW - 2 * MS_PER_DAY }));
+    const middle = record({ at: NOW - MS_PER_DAY, location: 'home' });
+    appendSessionRecord(middle);
+    appendSessionRecord(record({ at: NOW }));
+    const before = getSessionHistory();
+
+    deleteSessionRecord(middle.at);
+    restoreSessionRecord(middle);
+
+    expect(getSessionHistory()).toEqual(before);
   });
 });
 
