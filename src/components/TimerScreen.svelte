@@ -65,6 +65,7 @@
   let prevMsLeft = Infinity;
   let listenersAttached = false;
   let finishing = false;
+  let countdownEl: HTMLElement | null = null;
 
   // ---------------- Lifecycle ----------------
 
@@ -368,9 +369,19 @@
       if (prevMsLeft > threshold && cur <= threshold && cur > 0) {
         cueCountdownTick();
         hapticCountdown();
+        pulseCountdown();
       }
     }
     prevMsLeft = cur;
+  }
+
+  function pulseCountdown() {
+    const el = countdownEl;
+    if (!el) return;
+    el.classList.remove('is-pulsing');
+    // Force a reflow so removing+adding the class actually restarts the animation.
+    void el.offsetWidth;
+    el.classList.add('is-pulsing');
   }
 
   function updateTitle(s: State, at: number) {
@@ -622,7 +633,9 @@
         </p>
       {/if}
 
-      <p class="countdown" aria-live="polite">{timeText}</p>
+      <p class="countdown" aria-live="polite" bind:this={countdownEl}>
+        {timeText}
+      </p>
 
       {#if exercisePattern}
         <p class="muted pattern-line">fills {exercisePattern}</p>
@@ -791,15 +804,14 @@
   }
 
   .phase-chip {
-    font-size: 0.78rem;
-    letter-spacing: 0.32em;
+    font-size: 0.82rem;
+    letter-spacing: 0.36em;
     text-transform: uppercase;
     font-weight: 800;
     color: var(--phase);
-    padding: var(--space-1) var(--space-2);
-    border: 1.5px solid var(--phase);
-    border-radius: var(--radius-pill);
     line-height: 1;
+    /* Hold horizontal centring without the trailing letter-spacing pulling left. */
+    padding-left: 0.36em;
   }
 
   .exercise-btn {
@@ -875,17 +887,38 @@
   }
 
   .countdown {
-    font-family: var(--font-mono);
-    font-size: clamp(6rem, 32vw, 10rem);
+    font-family: var(--font-display);
+    font-size: clamp(7.5rem, 40vw, 13rem);
     font-weight: 900;
-    line-height: 0.9;
-    letter-spacing: -0.05em;
+    line-height: 0.82;
+    letter-spacing: -0.02em;
     color: var(--phase);
     margin-top: 6px;
     font-variant-numeric: tabular-nums;
+    transform-origin: center;
+    will-change: transform;
   }
   .timer.paused .countdown {
     opacity: 0.55;
+  }
+  .countdown.is-pulsing {
+    animation: countdown-pulse 520ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  @keyframes countdown-pulse {
+    0% {
+      transform: scale(1);
+    }
+    28% {
+      transform: scale(1.12);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .countdown.is-pulsing {
+      animation: none;
+    }
   }
 
   .pattern-line {
