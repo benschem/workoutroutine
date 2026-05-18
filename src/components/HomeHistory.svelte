@@ -1,15 +1,9 @@
 <script lang="ts">
-  import ExerciseList from './ExerciseList.svelte';
-  import { buildInitialQueue, type QueueEntry } from '@/lib/queue';
   import {
-    getLastLocation,
     getSessionHistory,
     sessionsInLastNDays,
     type SessionRecord,
   } from '@/lib/storage';
-
-  // Read location at mount — the page is client:only so localStorage is available.
-  let queue = $state<QueueEntry[]>(buildInitialQueue(getLastLocation()));
 
   const CADENCE_WINDOW_DAYS = 30;
   const LOG_LIMIT = 12;
@@ -47,6 +41,7 @@
 </script>
 
 {#if cadenceSentence || logRows.length > 0}
+  <hr class="history-divider" aria-hidden="true" />
   <section class="history">
     {#if cadenceSentence}
       <p class="meta-line cadence">{cadenceSentence}</p>
@@ -67,17 +62,20 @@
   </section>
 {/if}
 
-<ExerciseList queue={queue} mode="readonly" />
-
 <style>
+  .history-divider {
+    border: 0;
+    height: 1px;
+    background: var(--border);
+    width: 100%;
+    margin: 0 0 var(--space-2);
+  }
   .history {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-    margin-bottom: var(--space-3);
   }
   .cadence {
-    /* Plain meta text — no emphasis, no color shift. */
     margin: 0;
   }
   .log {

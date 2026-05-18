@@ -1,0 +1,37 @@
+---
+import Base from '@/layouts/Base.astro';
+import RoutineList from '@/components/RoutineList.svelte';
+import { link } from '@/lib/link';
+
+const homeHref = link();
+---
+
+<Base title="Routine">
+  <main class="app routine-page">
+    <header class="routine-header">
+      <a href={homeHref} class="linkish">← Back</a>
+      <h1 class="h1">Routine.</h1>
+      <p class="muted routine-sub">
+        Five strength patterns, five mobility capacities. Tap any to read about it.
+      </p>
+    </header>
+
+    <RoutineList client:only="svelte" />
+  </main>
+</Base>
+
+<style>
+  .routine-page {
+    gap: var(--space-3);
+  }
+  .routine-header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .routine-sub {
+    font-size: 0.95rem;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+</style>

@@ -4,6 +4,7 @@ import HomeList from '@/components/HomeList.svelte';
 import { link } from '@/lib/link';
 
 const startHref = link('tweak');
+const routineHref = link('routine');
 ---
 
 <Base title="Gym">
@@ -25,20 +26,29 @@ const startHref = link('tweak');
       </button>
     </aside>
 
-    <header class="home-header">
-      <p class="meta-line date-line" id="today-date">&nbsp;</p>
-      <div class="hero">
-        <p class="display hero-headline" id="hero-headline">LET&rsquo;S GO.</p>
-        <p class="muted hero-sub" id="hero-sub">first session.</p>
+    <div id="home-default">
+      <header class="home-header">
+        <p class="date-line" id="today-date">&nbsp;</p>
+        <div class="hero" id="hero" data-state="first">
+          <p class="hero-headline" id="hero-headline">LET&rsquo;S GO.</p>
+          <p class="hero-sub" id="hero-sub">first session.</p>
+        </div>
+      </header>
+
+      <div class="cta-group">
+        <a href={startHref} class="btn btn--primary btn--xl start-cta">
+          Start session
+        </a>
+        <a href={routineHref} class="routine-link">See routine →</a>
       </div>
-    </header>
+    </div>
 
-    <a href={startHref} class="btn btn--primary btn--xl start-cta">
-      Start session
-    </a>
+    <section class="home-resume">
+      <HomeResume client:only="svelte" />
+    </section>
 
-    <section class="home-list">
-      <HomeList client:only="svelte" />
+    <section class="home-history">
+      <HomeHistory client:only="svelte" />
     </section>
   </main>
 </Base>
@@ -61,18 +71,27 @@ const startHref = link('tweak');
   }
 
   function renderHero() {
-    if (!headlineEl || !subEl) return;
+    const heroEl = document.getElementById('hero');
+    const homeDefault = document.getElementById('home-default');
+    if (!heroEl || !homeDefault || !headlineEl || !subEl) return;
+    homeDefault.classList.remove('rest-day');
     const lastMs = getLastWorkedOutAt();
     if (lastMs === null) {
+      heroEl.dataset.state = 'first';
       headlineEl.textContent = "LET’S GO.";
       subEl.textContent = 'first session.';
       return;
     }
     const days = daysSince(lastMs);
     if (days <= 0) {
-      headlineEl.textContent = 'Done.';
-      subEl.textContent = 'You worked out already today. Rest up.';
+      // Already trained today — quiet the CTA so the page doesn't push
+      // a second session at you. The button still works if you mean it.
+      heroEl.dataset.state = 'rest';
+      homeDefault.classList.add('rest-day');
+      headlineEl.textContent = 'Rest';
+      subEl.textContent = 'You already worked out today.';
     } else {
+      heroEl.dataset.state = 'count';
       headlineEl.textContent = String(days);
       subEl.textContent = days === 1
         ? 'day since last workout.'
@@ -115,31 +134,102 @@ const startHref = link('tweak');
     gap: var(--space-3);
   }
   .home-header {
-    padding: 4px 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
   }
   .date-line {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
     color: var(--muted);
   }
   .date-line :global(.date-day) {
     color: var(--fg);
     font-weight: 800;
   }
+
   .hero {
-    margin-top: var(--space-2);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
   }
+  /* Base headline (first-session state) — bold sans display. */
   .hero-headline {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: clamp(4.5rem, 22vw, 7rem);
+    font-weight: 900;
+    letter-spacing: -0.045em;
+    line-height: 0.85;
+    color: var(--fg);
     word-break: break-word;
   }
+  /* Stat state — huge orange mono numeric. The number IS the headline. */
+  .hero[data-state="count"] .hero-headline {
+    font-family: var(--font-mono);
+    font-size: clamp(7rem, 38vw, 11rem);
+    font-weight: 800;
+    letter-spacing: -0.06em;
+    color: var(--accent-work);
+    font-variant-numeric: tabular-nums;
+  }
+  /* Rest state — same display weight as 'first' but tinted in the rest
+     accent (cool blue) to signal: you already trained today, chill. */
+  .hero[data-state="rest"] .hero-headline {
+    color: var(--accent-rest);
+  }
   .hero-sub {
-    margin-top: var(--space-1);
+    margin: 0;
     font-size: 1rem;
-    letter-spacing: -0.01em;
+    line-height: 1.4;
+    color: var(--muted);
+    max-width: 30ch;
+  }
+
+  /* CTA cluster: primary button + quiet routine link, grouped tight. */
+  .cta-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
   }
   .start-cta {
-    margin-top: 4px;
+    margin: 0;
   }
-  .home-list {
-    margin-top: var(--space-2);
+  /* Rest-day: the primary CTA goes ghost so the page doesn't push you
+     into a second session. Still tappable if you mean it. */
+  .rest-day .start-cta {
+    background: transparent;
+    color: var(--muted);
+    border-color: var(--border);
+    font-weight: 700;
+    font-size: 1.0625rem;
+    letter-spacing: -0.01em;
+  }
+  .rest-day .start-cta:active {
+    color: var(--fg);
+    background: var(--surface);
+    filter: none;
+  }
+  .routine-link {
+    align-self: center;
+    color: var(--muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    padding: var(--space-1) var(--space-2);
+    text-decoration: none;
+    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .routine-link:active {
+    color: var(--fg);
+  }
+
+  .home-history {
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
