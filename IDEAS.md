@@ -15,7 +15,5 @@ Content-heavy upgrade for the per-exercise detail screen.
 
 Smallholder finishes that don't belong with a larger session.
 
-- Peek sheet "Got it" CTA quieter — peek is informational, not a decision; swipe-down dismissal or small close button
-- GIF in peek autoplays only when peek is open
 - Done "Back to home" CTA quieter — stats are the hero of the done screen; demote the exit button
 - AMOLED true-black background variant
