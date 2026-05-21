@@ -22,6 +22,10 @@ export type SessionEntry = {
   slug: string;
   weightKg?: number;
   reps: number;
+  // Set when the exercise was ended before all prescribed sets finished.
+  // Omitted on full completion (consumers can compare to the exercise's
+  // current prescribed sets to detect partials).
+  setsCompleted?: number;
 };
 
 export type SessionRecord = {
@@ -118,6 +122,13 @@ export function getSessionHistory(): SessionRecord[] {
           ) {
             const entry: SessionEntry = { slug: e.slug, reps: e.reps };
             if (typeof e.weightKg === 'number') entry.weightKg = e.weightKg;
+            if (
+              typeof e.setsCompleted === 'number' &&
+              Number.isFinite(e.setsCompleted) &&
+              e.setsCompleted >= 0
+            ) {
+              entry.setsCompleted = e.setsCompleted;
+            }
             entries.push(entry);
           }
         }

@@ -17,9 +17,15 @@
   } from '@/lib/storage';
   import { evaluate } from '@/lib/progression';
   import { exerciseBySlug, type Pattern } from '@/data/session';
+  import type { State } from '@/lib/machine';
   import { link } from '@/lib/link';
 
-  type SessionEntry = { slug: string; weightKg?: number; reps: number };
+  type SessionEntry = {
+    slug: string;
+    weightKg?: number;
+    reps: number;
+    setsCompleted?: number;
+  };
   type PendingCommit = {
     persisted: PersistedSession;
     completed: string[];
@@ -32,6 +38,7 @@
     name: string;
     weightKg?: number;
     sets: number;
+    setsCompleted: number;
     reps: number;
   };
 
@@ -39,8 +46,11 @@
     slug: string;
     name: string;
     sets: number;
+    setsCompleted: number;
     workSeconds: number;
   };
+
+  type PartialInfo = { slug: string; setsCompleted: number };
 
   // Display labels for the coverage footer. Trimmed from canonical pattern
   // names so each line stays a single readable row on narrow screens.
@@ -82,20 +92,30 @@
     removedCount = persisted.removedSlugs.length;
     hasSession = true;
     const location = getLastLocation();
-    const entries = buildEntries(persisted, state.completed, location);
+    // The endSession transition clobbers phase to 'done', losing mid-exercise
+    // progress. Replay without it to recover where the user actually stopped.
+    const partial = partialFromEvents(persisted);
+    const entries = buildEntries(
+      persisted,
+      state.completed,
+      location,
+      partial,
+    );
 
     strengthRows = entries.map((entry) => {
       const ex = exerciseBySlug[entry.slug];
+      const total = ex?.sets ?? 0;
       const row: StrengthRow = {
         slug: entry.slug,
         name: ex?.name ?? entry.slug,
-        sets: ex?.sets ?? 0,
+        sets: total,
+        setsCompleted: entry.setsCompleted ?? total,
         reps: entry.reps,
       };
       if (typeof entry.weightKg === 'number') row.weightKg = entry.weightKg;
       return row;
     });
-    mobilityRows = buildMobilityRows(state.completed);
+    mobilityRows = buildMobilityRows(state.completed, partial);
     coveredStrength = coveredPatternsInOrder(state.completed, 'strength');
     coveredMobility = coveredPatternsInOrder(state.completed, 'mobility');
 
@@ -106,6 +126,30 @@
     // waits for the user to choose Resume or Finish.
     if (!isEarlyExit) commit();
   });
+
+  function partialFromEvents(persisted: PersistedSession): PartialInfo | null {
+    const filtered = persisted.events.filter(
+      (e) => e.action.type !== 'endSession',
+    );
+    if (filtered.length === persisted.events.length) return null;
+    const preEnd = replay({ ...persisted, events: filtered });
+    return partialFromState(preEnd);
+  }
+
+  function partialFromState(state: State): PartialInfo | null {
+    const { phase, queue } = state;
+    let slug: string | undefined;
+    let setsCompleted = 0;
+    if (phase.kind === 'work') {
+      slug = queue[phase.queueIndex]?.slug;
+      setsCompleted = phase.setNumber - 1;
+    } else if (phase.kind === 'restBetweenSets') {
+      slug = queue[phase.queueIndex]?.slug;
+      setsCompleted = phase.setNumber;
+    }
+    if (!slug || setsCompleted <= 0) return null;
+    return { slug, setsCompleted };
+  }
 
   function commit(): void {
     if (committed || !pendingCommit) return;
@@ -139,39 +183,46 @@
     persisted: PersistedSession,
     completedSlugs: string[],
     location: 'gym' | 'home',
-  ) {
+    partial: PartialInfo | null,
+  ): SessionEntry[] {
     const actuals = persisted.actuals ?? {};
-    const out = [] as { slug: string; weightKg?: number; reps: number }[];
-    for (const slug of completedSlugs) {
+    const out: SessionEntry[] = [];
+    const append = (slug: string, setsCompleted?: number) => {
       const ex = exerciseBySlug[slug];
-      if (!ex || ex.reps == null) continue;
+      if (!ex || ex.reps == null) return;
       const actual = actuals[slug] ?? {};
       const reps = actual.reps ?? ex.reps;
       const prescribedWeight =
         getWorkingWeight(slug, location) ?? ex.startingWeightKg;
       const weight = actual.weightKg ?? prescribedWeight;
-      const entry: { slug: string; weightKg?: number; reps: number } = {
-        slug,
-        reps,
-      };
+      const entry: SessionEntry = { slug, reps };
       if (typeof weight === 'number') entry.weightKg = weight;
+      if (setsCompleted != null) entry.setsCompleted = setsCompleted;
       out.push(entry);
-    }
+    };
+    for (const slug of completedSlugs) append(slug);
+    if (partial) append(partial.slug, partial.setsCompleted);
     return out;
   }
 
-  function buildMobilityRows(completedSlugs: string[]): MobilityRow[] {
+  function buildMobilityRows(
+    completedSlugs: string[],
+    partial: PartialInfo | null,
+  ): MobilityRow[] {
     const out: MobilityRow[] = [];
-    for (const slug of completedSlugs) {
+    const append = (slug: string, setsCompleted?: number) => {
       const ex = exerciseBySlug[slug];
-      if (!ex || ex.block !== 'mobility') continue;
+      if (!ex || ex.block !== 'mobility') return;
       out.push({
         slug,
         name: ex.name,
         sets: ex.sets,
+        setsCompleted: setsCompleted ?? ex.sets,
         workSeconds: ex.workSeconds,
       });
-    }
+    };
+    for (const slug of completedSlugs) append(slug);
+    if (partial) append(partial.slug, partial.setsCompleted);
     return out;
   }
 
@@ -236,12 +287,13 @@
       </div>
       <ul class="recap">
         {#each strengthRows as row (row.slug)}
+          {@const partial = row.setsCompleted < row.sets}
           <li class="recap-row">
             <span class="recap-name">{row.name}</span>
             <span class="recap-stat">
               {#if row.weightKg != null}{row.weightKg} kg
                 <span class="recap-sep" aria-hidden="true">·</span>
-              {/if}{row.sets} × {row.reps}
+              {/if}{#if partial}{row.setsCompleted}/{row.sets}{:else}{row.sets}{/if} × {row.reps}
             </span>
           </li>
         {/each}
@@ -255,9 +307,12 @@
       </div>
       <ul class="recap">
         {#each mobilityRows as row (row.slug)}
+          {@const partial = row.setsCompleted < row.sets}
           <li class="recap-row">
             <span class="recap-name">{row.name}</span>
-            <span class="recap-stat">{row.sets} × {row.workSeconds}s</span>
+            <span class="recap-stat">
+              {#if partial}{row.setsCompleted}/{row.sets}{:else}{row.sets}{/if} × {row.workSeconds}s
+            </span>
           </li>
         {/each}
       </ul>
