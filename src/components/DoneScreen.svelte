@@ -21,6 +21,7 @@
     slug: string;
     name: string;
     weightKg?: number;
+    sets: number;
     reps: number;
   };
 
@@ -85,6 +86,7 @@
       const row: StrengthRow = {
         slug: entry.slug,
         name: ex?.name ?? entry.slug,
+        sets: ex?.sets ?? 0,
         reps: entry.reps,
       };
       if (typeof entry.weightKg === 'number') row.weightKg = entry.weightKg;
@@ -203,7 +205,7 @@
             <span class="recap-stat">
               {#if row.weightKg != null}{row.weightKg} kg
                 <span class="recap-sep" aria-hidden="true">·</span>
-              {/if}{row.reps}
+              {/if}{row.sets} × {row.reps}
             </span>
           </li>
         {/each}
