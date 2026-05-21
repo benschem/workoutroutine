@@ -1,9 +1,6 @@
 ---
 import Base from '@/layouts/Base.astro';
 import DoneScreen from '@/components/DoneScreen.svelte';
-import { link } from '@/lib/link';
-
-const homeHref = link();
 ---
 
 <Base title="Done.">
@@ -14,8 +11,6 @@ const homeHref = link();
     </header>
 
     <DoneScreen client:only="svelte" />
-
-    <a href={homeHref} class="btn btn--primary btn--xl mt-auto">Back to home</a>
   </main>
 </Base>
 

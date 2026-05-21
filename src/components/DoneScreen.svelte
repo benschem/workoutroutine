@@ -2,6 +2,7 @@
   import {
     loadActive,
     clearActive,
+    dropEndSessionEvents,
     replay,
     type PersistedSession,
   } from '@/lib/persistence';
@@ -16,6 +17,15 @@
   } from '@/lib/storage';
   import { evaluate } from '@/lib/progression';
   import { exerciseBySlug, type Pattern } from '@/data/session';
+  import { link } from '@/lib/link';
+
+  type SessionEntry = { slug: string; weightKg?: number; reps: number };
+  type PendingCommit = {
+    persisted: PersistedSession;
+    completed: string[];
+    location: 'gym' | 'home';
+    entries: SessionEntry[];
+  };
 
   type StrengthRow = {
     slug: string;
@@ -52,11 +62,14 @@
   let completedCount = $state(0);
   let removedCount = $state(0);
   let hasSession = $state(false);
+  let isEarlyExit = $state(false);
   let strengthRows = $state<StrengthRow[]>([]);
   let mobilityRows = $state<MobilityRow[]>([]);
   let coveredStrength = $state<Pattern[]>([]);
   let coveredMobility = $state<Pattern[]>([]);
   let processed = false;
+  let pendingCommit: PendingCommit | null = null;
+  let committed = false;
 
   $effect(() => {
     if (processed) return;
@@ -65,21 +78,11 @@
     if (result.status === 'none') return;
     const persisted: PersistedSession = result.persisted;
     const state = result.status === 'ok' ? result.state : replay(persisted);
-    const now = Date.now();
     completedCount = state.completed.length;
     removedCount = persisted.removedSlugs.length;
     hasSession = true;
     const location = getLastLocation();
-    setLastWorkedOutAt(now);
     const entries = buildEntries(persisted, state.completed, location);
-    appendSessionRecord({
-      at: now,
-      location,
-      completedCount,
-      removedCount,
-      entries,
-    });
-    runProgression(persisted, state.completed, location, now);
 
     strengthRows = entries.map((entry) => {
       const ex = exerciseBySlug[entry.slug];
@@ -96,8 +99,41 @@
     coveredStrength = coveredPatternsInOrder(state.completed, 'strength');
     coveredMobility = coveredPatternsInOrder(state.completed, 'mobility');
 
-    clearActive();
+    pendingCommit = { persisted, completed: state.completed, location, entries };
+    isEarlyExit = persisted.events.some((e) => e.action.type === 'endSession');
+
+    // Natural finish commits progression + history immediately; an early exit
+    // waits for the user to choose Resume or Finish.
+    if (!isEarlyExit) commit();
   });
+
+  function commit(): void {
+    if (committed || !pendingCommit) return;
+    committed = true;
+    const { persisted, completed, location, entries } = pendingCommit;
+    const now = Date.now();
+    setLastWorkedOutAt(now);
+    appendSessionRecord({
+      at: now,
+      location,
+      completedCount,
+      removedCount,
+      entries,
+    });
+    runProgression(persisted, completed, location, now);
+    clearActive();
+  }
+
+  function handleResume() {
+    if (committed) return;
+    dropEndSessionEvents();
+    window.location.href = link('session?resume=1');
+  }
+
+  function handleFinish() {
+    commit();
+    window.location.href = link();
+  }
 
   function buildEntries(
     persisted: PersistedSession,
@@ -247,8 +283,22 @@
       </footer>
     {/if}
   </section>
+
+  {#if isEarlyExit}
+    <div class="btn-row mt-auto">
+      <button type="button" class="btn btn--ghost btn--xl" onclick={handleResume}>
+        Resume
+      </button>
+      <button type="button" class="btn btn--primary btn--xl" onclick={handleFinish}>
+        Finish
+      </button>
+    </div>
+  {:else}
+    <a href={link()} class="btn btn--primary btn--xl mt-auto">Back to home</a>
+  {/if}
 {:else}
   <p class="muted">No active session.</p>
+  <a href={link()} class="btn btn--primary btn--xl mt-auto">Back to home</a>
 {/if}
 
 <style>

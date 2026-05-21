@@ -99,6 +99,19 @@ export function appendEvent(
   writeRaw(persisted);
 }
 
+// Strip any endSession events so a replay produces the pre-end state, used
+// when resuming from the done screen after an early exit.
+export function dropEndSessionEvents(): boolean {
+  const persisted = readRaw();
+  if (!persisted) return false;
+  const filtered = persisted.events.filter(
+    (e) => e.action.type !== 'endSession',
+  );
+  if (filtered.length === persisted.events.length) return false;
+  writeRaw({ ...persisted, events: filtered });
+  return true;
+}
+
 export function clearActive(): void {
   const storage = getStorage();
   if (!storage) return;
