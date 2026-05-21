@@ -16,7 +16,12 @@
     setWorkingWeight,
   } from '@/lib/storage';
   import { evaluate } from '@/lib/progression';
-  import { exerciseBySlug, type Pattern } from '@/data/session';
+  import {
+    exerciseBySlug,
+    mobilitySlots,
+    strengthSlots,
+    type Pattern,
+  } from '@/data/session';
   import type { State } from '@/lib/machine';
   import { link } from '@/lib/link';
 
@@ -68,6 +73,9 @@
     'end-range overhead': 'overhead',
     'spinal segmentation': 'spine',
   };
+
+  const STRENGTH_PATTERNS: Pattern[] = strengthSlots.map((s) => s.pattern);
+  const MOBILITY_PATTERNS: Pattern[] = mobilitySlots.map((s) => s.pattern);
 
   let completedCount = $state(0);
   let removedCount = $state(0);
@@ -269,9 +277,6 @@
     }
   }
 
-  function coverageLine(patterns: Pattern[]): string {
-    return patterns.map((p) => `${PATTERN_LABEL[p]} ✓`).join('  ');
-  }
 </script>
 
 {#if hasSession}
@@ -329,12 +334,22 @@
     {#if coveredStrength.length > 0 || coveredMobility.length > 0}
       <footer class="coverage">
         <p class="label coverage-label">Coverage</p>
-        {#if coveredStrength.length > 0}
-          <p class="coverage-line">{coverageLine(coveredStrength)}</p>
-        {/if}
-        {#if coveredMobility.length > 0}
-          <p class="coverage-line">{coverageLine(coveredMobility)}</p>
-        {/if}
+        <p class="coverage-line">
+          {#each STRENGTH_PATTERNS as p (p)}
+            {@const covered = coveredStrength.includes(p)}
+            <span class="coverage-pattern" class:is-missed={!covered}>
+              {PATTERN_LABEL[p]}{#if covered} ✓{/if}
+            </span>
+          {/each}
+        </p>
+        <p class="coverage-line">
+          {#each MOBILITY_PATTERNS as p (p)}
+            {@const covered = coveredMobility.includes(p)}
+            <span class="coverage-pattern" class:is-missed={!covered}>
+              {PATTERN_LABEL[p]}{#if covered} ✓{/if}
+            </span>
+          {/each}
+        </p>
       </footer>
     {/if}
   </section>
@@ -453,10 +468,18 @@
   }
   .coverage-line {
     margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-2);
+    row-gap: 2px;
     font-family: var(--font-mono);
     font-size: 0.82rem;
     letter-spacing: 0.04em;
     color: var(--fg);
     line-height: 1.4;
+  }
+  .coverage-pattern.is-missed {
+    color: var(--dim);
+    text-decoration: line-through;
   }
 </style>
