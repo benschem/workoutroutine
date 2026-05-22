@@ -8,14 +8,15 @@ See [`BRIEF.md`](./BRIEF.md) for the spec and [`PLAN.md`](./PLAN.md) for the imp
 
 ```sh
 pnpm install
-pnpm dev      # http://localhost:4321/g-PATHTOKEN/
+cp .env.example .env   # then fill in SITE_URL and BASE_PATH
+pnpm dev      # http://localhost:4321<BASE_PATH>
 pnpm test     # vitest
 pnpm check    # astro check
 pnpm build    # → dist/
 pnpm preview  # serve the built dist/
 ```
 
-The dev URL includes the obscure path prefix (`/g-PATHTOKEN/`). The bare root returns 404 — that's intentional, see _Access control_ below.
+`.env` (gitignored) holds the deployment URL and obscure path prefix. If `BASE_PATH` is unset, dev defaults to `/` for convenience; in production it's the obscure token (e.g. `/g-a3f2c91b/`). The bare root returns 404 in production — that's intentional, see _Access control_ below.
 
 ## What's in the box
 
@@ -44,7 +45,7 @@ The app is hosted alongside the existing Plausible setup on the same droplet. Bu
    openssl rand -hex 6
    ```
 
-   Set the result as `BASE` in [`astro.config.mjs`](./astro.config.mjs) (replace the literal `g-PATHTOKEN`). Rebuild + rsync + re-pin the home-screen icon to rotate later.
+   Set `BASE_PATH` in `.env` to `/g-<that token>/` (leading and trailing slash required). Also set `SITE_URL` to the full deployment URL. Rebuild + rsync + re-pin the home-screen icon to rotate later.
 
 2. **Generate a bcrypt password hash**:
 
@@ -173,13 +174,14 @@ If the standalone shell ever loses its cached credential (rare), tap the icon wh
 - **"Wake lock didn't hold"** — iOS requires the page to be visible and standalone for `navigator.wakeLock`. Confirm the app is launched from the home-screen icon, not from Safari's tab.
 - **"PWA install didn't precache"** — make sure you visited the app while online before going to the gym. Open DevTools (or Safari's Web Inspector) → Application → Service Workers to confirm the SW is `activated`.
 - **Service worker stuck on an old version** — `registerType: 'prompt'` means new SWs wait until all tabs close. Force-quit the app and reopen.
-- **Rotated the path token?** — `BASE` lives in `astro.config.mjs`. After rotation: rebuild, rsync, update the Caddyfile `@sw` and `index.html` matchers to the new token, reload Caddy, then re-pin the home-screen icon on the phone (the old one will 404).
+- **Rotated the path token?** — `BASE_PATH` lives in `.env`. After rotation: rebuild, rsync, update the Caddyfile `@sw` and `index.html` matchers to the new token, reload Caddy, then re-pin the home-screen icon on the phone (the old one will 404).
 
 ## Repo layout
 
 ```
 gym/
-├── astro.config.mjs          # Astro + Svelte + PWA wiring, BASE token
+├── astro.config.mjs          # Astro + Svelte + PWA wiring (reads .env for SITE_URL + BASE_PATH)
+├── .env.example              # template; copy to .env (gitignored) for real values
 ├── public/icons/             # placeholder PWA icons (192/512/maskable)
 ├── public/photos/, gifs/     # exercise assets (drop files in here)
 └── src/

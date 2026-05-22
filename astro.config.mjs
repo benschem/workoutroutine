@@ -1,15 +1,30 @@
 import { defineConfig } from 'astro/config';
+import { readFileSync, existsSync } from 'node:fs';
 import svelte from '@astrojs/svelte';
 import AstroPWA from '@vite-pwa/astro';
 
-// Obscure-path prefix. Defense-in-depth alongside Caddy basic_auth.
-// Rotate by changing this token + rebuilding + re-pinning the home-screen icon.
-// Generate a fresh token with: openssl rand -hex 6
-const BASE = '/g-PATHTOKEN/';
+// Read from .env (see .env.example). Keeps the deployment URL and obscure-path
+// token out of the committed repo. Rotate by editing .env, rebuilding,
+// redeploying, re-pinning the home-screen icon.
+const env = existsSync('.env')
+  ? Object.fromEntries(
+      readFileSync('.env', 'utf8')
+        .split('\n')
+        .map((l) => l.trim())
+        .filter((l) => l && !l.startsWith('#'))
+        .map((l) => {
+          const i = l.indexOf('=');
+          return [l.slice(0, i).trim(), l.slice(i + 1).trim()];
+        }),
+    )
+  : {};
+const SITE_URL = process.env.SITE_URL ?? env.SITE_URL;
+const BASE_PATH = process.env.BASE_PATH ?? env.BASE_PATH;
+const BASE = BASE_PATH || '/';
 
 export default defineConfig({
   output: 'static',
-  site: 'https://gym.rocketzip.com.au',
+  site: SITE_URL || 'http://localhost:4321',
   base: BASE,
   integrations: [
     svelte(),

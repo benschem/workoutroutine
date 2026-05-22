@@ -332,7 +332,7 @@ Build-time via Astro's `import.meta.env`. Three vars:
 - `PUBLIC_API_USER` — `ben`
 - `PUBLIC_API_PASS` — the password
 
-Set in Cloudflare Pages project settings → Environment variables (Production). Same vars in a local `.env.local` for `pnpm dev`. The `PUBLIC_` prefix is what Astro requires to expose at build time.
+Set in Cloudflare Pages project settings → Environment variables (Production). Same vars in the local `.env` for `pnpm dev` (alongside `SITE_URL` and `BASE_PATH`). The `PUBLIC_` prefix is what Astro requires to expose at build time — `SITE_URL` and `BASE_PATH` don't need it because they're consumed in `astro.config.mjs` (Node context), not client code.
 
 Credentials are baked into the bundle. This is acceptable given the threat model (path-token already gates discovery), but worth a comment in the README and a flag in Open Questions §8.
 
@@ -440,7 +440,7 @@ wrangler d1 migrations apply gym --local
 pnpm dev                              # wrangler dev — local D1, http://localhost:8787
 ```
 
-In the gym repo root, `.env.local`:
+In the gym repo root, `.env` (already gitignored, alongside the existing `SITE_URL` and `BASE_PATH`):
 ```
 PUBLIC_API_BASE=http://localhost:8787
 PUBLIC_API_USER=dev
@@ -471,7 +471,7 @@ Commit to a private repo or stash in iCloud. Don't bother automating — single-
 - The entire `## Deploy` section, lines 36–137 — Caddyfile setup, systemd, basic-auth hash, Caddyfile snippet.
 - `### Verify after deploy`, lines 138–159 — the `curl` checks.
 - Troubleshooting items that reference Caddy and the droplet, especially the "Rotated the path token?" item, line 176.
-- The `BASE` rotation guidance in the `### One-time setup` block (lines 41–47) is still relevant but moves into the Pages section since rotation now means a Pages env-var change + redeploy, not a Caddyfile edit.
+- The path-token rotation guidance in `### One-time setup` is still relevant but moves into the Pages section. `BASE_PATH` already lives in `.env` (and Pages env vars in production), so rotation is an env-var change + redeploy — no code edit, no Caddyfile edit.
 
 ### Add
 
