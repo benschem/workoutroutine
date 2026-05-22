@@ -60,15 +60,17 @@ CREATE TABLE working_weights (
 ) STRICT;
 
 CREATE TABLE meta (
-  key   TEXT PRIMARY KEY,
-  value TEXT NOT NULL
+  id                 INTEGER PRIMARY KEY CHECK (id = 1),
+  last_worked_out_at INTEGER,
+  last_location      TEXT CHECK (last_location IN ('gym','home'))
 ) STRICT;
+INSERT INTO meta (id) VALUES (1);
 ```
 
 Notes:
 - `position` on `session_entries` preserves the order the client writes them in (`storage.ts:36`). `entries` is an ordered array in `SessionRecord`.
 - `sets_completed` is `NULL` for full completion, matching the client's omit-on-completion convention (`storage.ts:25-28`).
-- `meta.value` is a JSON string — flexible enough to absorb future scalar additions without migrations.
+- `meta` is a singleton row (`id = 1`) with typed columns. Two known scalars, no need for a key/value layer. If a future meta key is structured, add it as a column or a new table then.
 - No foreign key on `outcomes.slug` / `working_weights.slug` to the exercise catalog. The catalog lives in code (`src/data/session.ts`), not D1.
 - Size headroom: at the client cap of 500 sessions × ~10 entries × ~120 bytes = ~600 KB. D1 free tier is 500 MB. Three orders of magnitude clear.
 
@@ -129,7 +131,7 @@ const [s, e, o, w, m] = await env.DB.batch([
     'SELECT slug, location, outcome, at FROM outcomes ORDER BY slug, at DESC'
   ),
   env.DB.prepare('SELECT slug, location, kg FROM working_weights'),
-  env.DB.prepare('SELECT key, value FROM meta'),
+  env.DB.prepare('SELECT last_worked_out_at, last_location FROM meta WHERE id = 1'),
 ]);
 ```
 
@@ -174,6 +176,21 @@ await env.DB.batch([
 
 The `DELETE` + re-insert dance avoids row-by-row diffing of entries on retry. D1 free caps bound parameters at 100/query, but each entry is its own statement so we're never near it.
 
+Assumption: `session_entries` rows are immutable post-write — the client only writes them once at session end (`storage.ts:145`) with no editing UI. If a future feature edits historical entries, this DELETE+reinsert pattern becomes destructive (it'd race with concurrent edits and clobber unrelated writes). Revisit the strategy then; today it's safe.
+
+### `DELETE /api/sessions/:at` — remove one history row
+
+Mirrors `deleteSessionRecord` (`storage.ts:162`), called from `HomeHistory.svelte:48`.
+
+Path: `:at` is the millisecond epoch primary key.
+Status: 204 on success, 204 on idempotent retry (missing row is not an error — matches the client-side no-op behavior).
+
+Query:
+```sql
+DELETE FROM sessions WHERE at = ?1
+```
+`session_entries` rows go with it via `ON DELETE CASCADE` (§1 schema).
+
 ### `POST /api/outcomes` — append one outcome
 
 Body (matches `StoredOutcome`, `storage.ts:15` + slug):
@@ -207,7 +224,7 @@ ON CONFLICT(slug, location) DO UPDATE SET
   updated_at = excluded.updated_at
 ```
 
-### `PUT /api/meta` — partial upsert of meta keys
+### `PUT /api/meta` — partial update of the singleton meta row
 
 Body (any subset):
 ```json
@@ -215,12 +232,15 @@ Body (any subset):
 ```
 Status: 200.
 
-Query (one statement per provided key, in a batch):
+Query (one statement, build the `SET` clause from the keys present in the body):
 ```sql
-INSERT INTO meta (key, value) VALUES (?1, ?2)
-ON CONFLICT(key) DO UPDATE SET value = excluded.value
+-- Example for both keys present:
+UPDATE meta
+SET last_worked_out_at = ?1,
+    last_location      = ?2
+WHERE id = 1
 ```
-Values are stored JSON-encoded so we can later add structured meta without schema churn.
+The meta row is seeded at migration time, so `UPDATE` is always sufficient — no upsert needed.
 
 Each handler uses `@hono/zod-validator`:
 ```ts
@@ -242,12 +262,16 @@ CORS first (so the preflight `OPTIONS` doesn't get rejected by basic-auth), then
 app.use('/api/*', (c, next) =>
   cors({
     origin: c.env.CORS_ORIGIN,
-    allowMethods: ['GET', 'POST', 'PUT', 'OPTIONS'],
+    allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowHeaders: ['Authorization', 'Content-Type'],
-    credentials: true,
     maxAge: 600,
   })(c, next)
 );
+
+// Note: no `credentials: true`. Basic auth travels in the `Authorization`
+// header, not a cookie. Setting credentials:true would force the client to
+// `fetch(..., { credentials: 'include' })` and reject wildcard origins —
+// load-bearing in a way that'd silently break if `origin` is ever widened.
 
 app.use('/api/*', (c, next) =>
   basicAuth({
@@ -264,7 +288,7 @@ The `verifyUser` callback is the only way to read bindings — Hono's docs show 
 ```toml
 name = "gym-api"
 main = "src/index.ts"
-compatibility_date = "2026-05-01"
+compatibility_date = "2026-05-23"
 
 [observability]
 enabled = true
@@ -298,7 +322,7 @@ const app = new Hono<{ Bindings: Env }>();
 
 ### Free-tier headroom
 
-100k Workers requests/day; we'll do <50/day. 50 D1 queries/invocation, `GET /api/state` uses 5. 500 MB D1, we'll use <1 MB. Nothing close to a limit.
+100k Workers requests/day. Realistic envelope: one `GET /api/state` per app focus (iOS PWAs refocus often — call it 20–50/day in an active week), plus a `PUT /api/meta` on every location toggle and `setLastWorkedOutAt`, plus session/outcome/working-weight writes during a workout. A heavy day is on the order of a few hundred requests, not tens of thousands. 50 D1 queries/invocation, `GET /api/state` uses 5. 500 MB D1, we'll use <1 MB. Nothing close to a limit.
 
 ---
 
@@ -307,6 +331,12 @@ const app = new Hono<{ Bindings: Env }>();
 ### New file: `src/lib/sync.ts`
 
 Sits between `storage.ts` and the Worker. Owns the pending-op queue (see §5). Re-exports nothing — `storage.ts` calls into it.
+
+Top-of-file comment to anchor future work:
+```ts
+// Sync model: localStorage is authoritative; we push-only, never pull after bootstrap.
+// For multi-device, invert to server-authoritative with pull-on-focus — see BACKEND.md §8.
+```
 
 ### Wrapping `src/lib/storage.ts`
 
@@ -320,7 +350,7 @@ Add a fire-and-forget call after the localStorage write succeeds. Specifically:
 | `setWorkingWeight` (`storage.ts:235`) | `sync.pushWorkingWeight(slug, location, kg)` |
 | `setLastWorkedOutAt` (`storage.ts:53`) | `sync.pushMeta({lastWorkedOutAt})` |
 | `setLastLocation` (`storage.ts:76`) | `sync.pushMeta({lastLocation})` |
-| `deleteSessionRecord` (`storage.ts:162`) | **not covered** — see Open Questions |
+| `deleteSessionRecord` (`storage.ts:162`) | `sync.pushDeleteSession(at)` |
 
 The pattern: localStorage write is sync and authoritative for UX. The sync call is a non-awaited `void sync.push…()` that enqueues and best-effort flushes.
 
@@ -340,6 +370,8 @@ Credentials are baked into the bundle. This is acceptable given the threat model
 
 Run once on first PWA launch on a new device, only if `getSessionHistory()` returns empty. If localStorage already has data, do not pull — current device is authoritative. (This punts cross-device sync; user said that's a future-scope concern.)
 
+**Ordering matters**: on every app load, drain `gym:syncQueue` *before* the bootstrap check. The risk case is a device whose `gym:sessionHistory` got cleared (Safari purge of "unused" PWA storage, quota error, manual clear) while the queue still has pending writes from before. If bootstrap runs first, it pulls server state that doesn't yet include those writes — then the flush hits the server with the queue's contents, but the *displayed* history for that load was the stale pull. Flush-first guarantees the server reflects everything the client knows about before bootstrap reads it back. The ordering is: (1) flush pending queue, (2) check `getSessionHistory()`, (3) bootstrap only if empty.
+
 ---
 
 ## 5. Online/offline reconciliation
@@ -351,6 +383,7 @@ Run once on first PWA launch on a new device, only if `getSessionHistory()` retu
 ```ts
 type PendingOp =
   | { kind: 'session'; record: SessionRecord }
+  | { kind: 'deleteSession'; at: number }
   | { kind: 'outcome'; slug: string; location: Location; outcome: Outcome; at: number }
   | { kind: 'workingWeight'; slug: string; location: Location; kg: number }
   | { kind: 'meta'; patch: Partial<{ lastWorkedOutAt: number; lastLocation: Location }> };
@@ -373,9 +406,10 @@ Every write op has a deterministic natural key matching a primary key in D1:
 | Op | Natural key | Server collision behavior |
 |---|---|---|
 | session | `at` | `ON CONFLICT(at) DO UPDATE` |
+| deleteSession | `at` | `DELETE WHERE at = ?` is idempotent |
 | outcome | `(slug, location, at)` | `ON CONFLICT(...) DO UPDATE` (no-op overwrite of outcome value) |
 | workingWeight | `(slug, location)` | `ON CONFLICT(...) DO UPDATE` |
-| meta | `key` | `ON CONFLICT(key) DO UPDATE` |
+| meta | singleton row | `UPDATE meta SET ... WHERE id = 1` is idempotent |
 
 A retried POST never double-inserts. A POST that succeeds on the server but loses its response (network blip after the write) gets re-sent on next flush and the server processes it as a no-op — same row, same data.
 
@@ -383,9 +417,15 @@ A retried POST never double-inserts. A POST that succeeds on the server but lose
 
 Cap at 1000 ops. If exceeded (extreme outage), drop oldest and log a console warning. Won't happen in practice but prevents unbounded localStorage growth.
 
-### Stale `at` problem
+### Clock skew and `at`
 
-If the user changes device clock mid-session, `at` could go backward and a future write could collide with an old session. Single-user, not a real risk — flag and move on.
+`at` is a client-generated `Date.now()` and the PK of `sessions`. iOS devices get NTP nudges in the background; DST and timezone changes can shift the wall clock too. Two consequences worth being explicit about:
+
+1. **`at` is a row identity, not an ordering signal.** Client clock going backward could in principle let a new write reuse an `at` already in D1. In single-user practice the window is minutes-to-hours apart, so a collision is vanishingly unlikely — but if it ever happens, `ON CONFLICT DO UPDATE` overwrites the existing row, which is the wrong outcome (silent data replacement). The mitigation is to never *rely* on `at` for "which session is latest" on the server.
+
+2. **Use server `created_at` for "latest".** §1 already has `sessions.created_at` defaulted to `unixepoch('subsec') * 1000`. Any server-side "latest session" logic should sort by `created_at DESC`, not `at`. The client can keep using `at` for its own ordering (it's all from the same clock there).
+
+`lastWorkedOutAt` in `meta` is similar — it's a client timestamp, and is only used for client-side "days since" display (`storage.ts:63`). No server logic should depend on its monotonicity.
 
 ---
 
@@ -491,27 +531,14 @@ A new `## Secrets and CORS` short section explaining where the password lives (W
 
 ---
 
-## 8. Open questions (need a decision before implementation)
+## 8. Resolved questions
 
-1. **Pages-shell access control.** With Caddy gone, the static shell (incl. the workout plan in `src/data/session.ts`) is gated only by path-token obscurity — the API is tighter (path + creds), but anyone who learns the Pages URL gets the shell. Options:
-   - (a) Accept the asymmetry. Matches the original "obscurity is good enough" intent.
-   - (b) Add a `_middleware.ts` Pages Function checking basic-auth against the same creds, so the shell matches the API's bar. Costs a build step (Pages Functions are still on the free tier but inject a runtime).
+All open questions resolved. Decisions captured here for traceability; body sections above reflect them.
 
-   My instinct: **(a)** — the path token + a non-indexed pages.dev URL is the same floor we had against drive-by crawlers. (b) re-introduces the password prompt at every install and erodes the "tap-and-go" PWA promise.
-
-2. **Credentials baked into the JS bundle.** `PUBLIC_API_PASS` is part of the build artifact — anyone who can fetch the bundle (i.e. anyone with the path-token URL) can extract the API password. Equivalent to today's threat model, but explicit. Alternative: prompt the user once on first launch and stash in localStorage. Trade-off: breaks zero-friction install. Recommend bundling and moving on.
-
-3. **`DELETE /api/sessions/:at`.** `storage.ts:162` is exposed for history-row deletion. The five endpoints in your spec don't cover it. If the UI uses it, deletes silently diverge between localStorage and D1. Three options:
-   - Add a 6th endpoint, `DELETE /api/sessions/:at`. Cleanest.
-   - Soft-delete by re-POSTing the session with a sentinel field. Messy.
-   - Accept divergence and re-seed from server on next bootstrap. Loses the deletion intent.
-
-   Recommend adding the 6th endpoint.
-
-4. **Working-weight history vs. latest-only.** Current schema stores only the latest `(slug, location)` row. If you'll ever want a progress chart from the working-weight side (independent of session entries, which already give one), add a `working_weights_history` audit table now — additive migrations on D1 are fine but storing only the latest is a deliberate decision worth confirming.
-
-5. **`compatibility_date`.** Pin to a recent stable date (e.g. `2026-05-01`) or to today's date. No functional difference for what we're using; pinning is fine either way.
-
-6. **Outcome retention cap.** Client caps to 10/slug (`storage.ts:10`). Server is unbounded. Practically negligible (single user × ~10 slugs × decades = trivial) but worth a mirror cap if you want symmetric semantics.
-
-7. **Future cross-device sync.** Not in scope. Current "localStorage authoritative, push-only" intentionally doesn't pull updates after bootstrap. If/when a second device joins, the model needs to invert to "server authoritative + pull on app focus." Schema doesn't preclude it; client `sync.ts` would need a pull loop. Worth a one-line code comment so future-you doesn't re-derive this.
+- **`DELETE /api/sessions/:at`** — Add the endpoint. `HomeHistory.svelte:48` calls `deleteSessionRecord`. Folded into §2; pending-op kind added in §5.
+- **Credentials baked into the JS bundle** — Bundle `PUBLIC_API_PASS`. Acceptable under the path-token threat model — same effective exposure as today. README notes it (§7).
+- **Pages-shell access control** — Accept the asymmetry. Path token + non-indexed `pages.dev` URL is the same floor we had against drive-by crawlers, and `_middleware.ts` basic-auth would re-introduce the password prompt at every install and break the tap-and-go PWA install.
+- **Working-weight history** — Latest-only. Session entries already give per-workout weight history; a separate `working_weights_history` table is redundant. Schema stays as in §1.
+- **`compatibility_date`** — Pin to `2026-05-23` (today). Reflected in §3 `wrangler.toml`.
+- **Outcome retention cap** — Server stays unbounded. Client trims to 10/slug for display (`storage.ts:10`); server retains full history. Storage cost is negligible (≈KB over decades) and keeps long-term trend analysis open.
+- **Future cross-device sync** — Out of scope. `src/lib/sync.ts` gets a top-of-file comment (shown in §4) flagging the inversion required if a second device ever joins. No code change needed beyond that comment.
