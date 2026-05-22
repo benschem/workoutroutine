@@ -36,6 +36,7 @@
     completed: string[];
     location: 'gym' | 'home';
     entries: SessionEntry[];
+    didAnything: boolean;
   };
 
   type StrengthRow = {
@@ -127,7 +128,14 @@
     coveredStrength = coveredPatternsInOrder(state.completed, 'strength');
     coveredMobility = coveredPatternsInOrder(state.completed, 'mobility');
 
-    pendingCommit = { persisted, completed: state.completed, location, entries };
+    const didAnything = state.completed.length > 0 || partial != null;
+    pendingCommit = {
+      persisted,
+      completed: state.completed,
+      location,
+      entries,
+      didAnything,
+    };
     isEarlyExit = persisted.events.some((e) => e.action.type === 'endSession');
 
     // Natural finish commits progression + history immediately; an early exit
@@ -162,17 +170,22 @@
   function commit(): void {
     if (committed || !pendingCommit) return;
     committed = true;
-    const { persisted, completed, location, entries } = pendingCommit;
-    const now = Date.now();
-    setLastWorkedOutAt(now);
-    appendSessionRecord({
-      at: now,
-      location,
-      completedCount,
-      removedCount,
-      entries,
-    });
-    runProgression(persisted, completed, location, now);
+    const { persisted, completed, location, entries, didAnything } =
+      pendingCommit;
+    // Zero work performed — leave no trace: no history row, no "Rest" timer
+    // reset on home, no weight progression. Just clear the active session.
+    if (didAnything) {
+      const now = Date.now();
+      setLastWorkedOutAt(now);
+      appendSessionRecord({
+        at: now,
+        location,
+        completedCount,
+        removedCount,
+        entries,
+      });
+      runProgression(persisted, completed, location, now);
+    }
     clearActive();
   }
 
