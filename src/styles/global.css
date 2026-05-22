@@ -410,9 +410,23 @@ svg {
   color: var(--fg);
   font-weight: 700;
 }
+.ios-hint p {
+  margin: 0;
+}
 .ios-hint-text {
   flex: 1;
   min-width: 0;
+}
+.ios-hint-share {
+  white-space: nowrap;
+}
+.ios-share-icon {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  color: var(--accent-rest);
+  vertical-align: -0.25em;
+  margin-right: 2px;
 }
 .ios-hint-dismiss {
   width: 36px;

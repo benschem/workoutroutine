@@ -25,7 +25,27 @@ const routineHref = link('routine');
       <div class="ios-hint-text">
         <p class="label">Install</p>
         <p>
-          Tap <strong>Share</strong> → <strong>Add to Home Screen</strong>
+          Tap <span class="ios-hint-share"
+            ><svg
+              class="ios-share-icon"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              focusable="false"
+              ><path
+                d="M8 10H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-2"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"></path><path
+                d="M12 15V3.5M7.5 8 12 3.5 16.5 8"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"></path></svg
+            ><strong>Share</strong></span
+          > → <strong>Add to Home Screen</strong>
         </p>
       </div>
       <button
@@ -114,7 +134,8 @@ const routineHref = link('routine');
     const dismiss = document.getElementById('ios-hint-dismiss');
     if (!hint || !dismiss) return;
 
-    const DISMISS_KEY = 'gym:iosHintDismissed';
+    const DISMISS_KEY = 'gym:iosHintDismissedAt';
+    const SNOOZE_MS = 7 * 24 * 60 * 60 * 1000;
     const ua = navigator.userAgent;
     const isIPhoneIPad =
       /iPad|iPhone|iPod/.test(ua) ||
@@ -123,13 +144,18 @@ const routineHref = link('routine');
     const isStandalone =
       navAny.standalone === true ||
       window.matchMedia('(display-mode: standalone)').matches;
-    const dismissed = localStorage.getItem(DISMISS_KEY) === '1';
+    const dismissedAtRaw = localStorage.getItem(DISMISS_KEY);
+    const dismissedAt = dismissedAtRaw ? Number(dismissedAtRaw) : 0;
+    const stillSnoozed =
+      Number.isFinite(dismissedAt) &&
+      dismissedAt > 0 &&
+      Date.now() - dismissedAt < SNOOZE_MS;
 
-    if (isIPhoneIPad && !isStandalone && !dismissed) {
+    if (isIPhoneIPad && !isStandalone && !stillSnoozed) {
       hint.removeAttribute('hidden');
     }
     dismiss.addEventListener('click', () => {
-      localStorage.setItem(DISMISS_KEY, '1');
+      localStorage.setItem(DISMISS_KEY, String(Date.now()));
       hint.setAttribute('hidden', '');
     });
   }
