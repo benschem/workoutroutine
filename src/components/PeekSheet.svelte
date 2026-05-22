@@ -101,8 +101,8 @@
     </div>
 
     <header class="peek-header">
-      <p class="label peek-pattern">
-        Fills <span class="pattern-badge">{exercise.pattern}</span>
+      <p class="peek-pattern">
+        <span class="pattern-badge">{exercise.pattern}</span>
       </p>
       <h2 class="h2">{exercise.name}</h2>
     </header>
@@ -211,9 +211,9 @@
     gap: var(--space-1);
   }
   .peek-pattern {
+    margin: 0;
     display: flex;
     align-items: center;
-    gap: var(--space-1);
   }
 
   .peek-prose {

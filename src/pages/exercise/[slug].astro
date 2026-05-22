@@ -1,8 +1,14 @@
 ---
 import Base from '@/layouts/Base.astro';
-import { allExercises, type Exercise } from '@/data/session';
+import {
+  allExercises,
+  patternRationales,
+  swapCandidatesFor,
+  type Exercise,
+} from '@/data/session';
 import { link } from '@/lib/link';
 import WorkingWeightEditor from '@/components/WorkingWeightEditor.svelte';
+import BodyDiagram from '@/components/BodyDiagram.astro';
 
 export async function getStaticPaths() {
   return allExercises.map((exercise) => ({
@@ -35,6 +41,8 @@ const isStubDescription = exercise.description.startsWith('TODO:');
 const homeHref = link();
 const videoFrontHref = exercise.videoFront ? link(exercise.videoFront) : null;
 const videoSideHref = exercise.videoSide ? link(exercise.videoSide) : null;
+const patternRationale = patternRationales[exercise.pattern];
+const swapCandidates = swapCandidatesFor(exercise.slug);
 ---
 
 <Base title={exercise.name}>
@@ -42,8 +50,8 @@ const videoSideHref = exercise.videoSide ? link(exercise.videoSide) : null;
     <a href={homeHref} class="linkish">← Back</a>
 
     <header class="show-header">
-      <p class="label show-pattern-label">
-        Fills <span class="pattern-badge">{exercise.pattern}</span>
+      <p class="show-pattern-label">
+        <span class="pattern-badge">{exercise.pattern}</span>
       </p>
       <h1 class="h1">{exercise.name}</h1>
     </header>
@@ -83,6 +91,16 @@ const videoSideHref = exercise.videoSide ? link(exercise.videoSide) : null;
     </div>
 
     <section class="show-section">
+      <h2 class="label-section">Worked regions</h2>
+      <BodyDiagram regions={exercise.regions} />
+    </section>
+
+    <section class="show-section">
+      <h2 class="label-section">Why this pattern</h2>
+      <p class="show-prose">{patternRationale}</p>
+    </section>
+
+    <section class="show-section">
       <h2 class="label-section">About</h2>
       <p class:list={['show-prose', isStubDescription && 'todo']}>
         {exercise.description}
@@ -119,25 +137,33 @@ const videoSideHref = exercise.videoSide ? link(exercise.videoSide) : null;
       )
     }
 
-    {
-      exercise.alternates.length > 0 && (
-        <section class="show-section">
-          <h2 class="label-section">Swap for</h2>
-          <p class="muted swap-intro">
-            Other moves that fill{' '}
-            <span class="pattern-badge">{exercise.pattern}</span>.
-          </p>
-          <ul class="alternates">
-            {exercise.alternates.map((alt) => (
-              <li class="alternate">
-                <span class="alternate-name">{alt.name}</span>
-                <span class="alternate-note">{alt.note}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )
-    }
+    <section class="show-section">
+      <h2 class="label-section">Swap candidates</h2>
+      <p class="muted swap-intro">
+        Other moves that fill <span class="pattern-badge">{exercise.pattern}</span
+        >.
+      </p>
+      <ul class="swaps">
+        {
+          swapCandidates.map((c) => (
+            <li class="swap-row">
+              <a href={link(`exercise/${c.slug}`)} class="swap-name">
+                {c.name}
+              </a>
+              <span class="swap-loc">in template</span>
+            </li>
+          ))
+        }
+        {
+          exercise.alternates.map((alt) => (
+            <li class="swap-row">
+              <span class="swap-name">{alt.name}</span>
+              <span class="swap-note">{alt.note}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
 
     <a href={homeHref} class="btn btn--ghost mt-auto show-back-btn"
       >Back to home</a
@@ -222,9 +248,9 @@ const videoSideHref = exercise.videoSide ? link(exercise.videoSide) : null;
     gap: var(--space-1);
   }
   .show-pattern-label {
+    margin: 0;
     display: flex;
     align-items: center;
-    gap: var(--space-1);
   }
   .show-spec {
     display: flex;
@@ -309,26 +335,45 @@ const videoSideHref = exercise.videoSide ? link(exercise.videoSide) : null;
     gap: var(--space-1);
     flex-wrap: wrap;
   }
-  .alternates {
+  .swaps {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
+    list-style: none;
+    margin: 0;
+    padding: 0;
   }
-  .alternate {
+  .swap-row {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
-    padding: var(--space-2);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
+    gap: 2px;
+    padding: var(--space-1) 0;
+    border-top: 1px solid var(--border);
   }
-  .alternate-name {
+  .swap-row:first-child {
+    border-top: none;
+    padding-top: 0;
+  }
+  .swap-name {
     font-weight: 700;
     letter-spacing: -0.01em;
     color: var(--fg);
   }
-  .alternate-note {
+  a.swap-name {
+    color: var(--fg);
+  }
+  a.swap-name:active {
+    color: var(--accent-work);
+  }
+  .swap-loc {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent-work);
+    opacity: 0.85;
+  }
+  .swap-note {
     color: var(--muted);
     font-size: 0.95rem;
     line-height: 1.5;

@@ -19,6 +19,24 @@ export type Alternate = {
   note: string;
 };
 
+export type BodyRegion =
+  | 'shoulders'
+  | 'chest'
+  | 'biceps'
+  | 'forearms'
+  | 'abs'
+  | 'obliques'
+  | 'hip-flexors'
+  | 'quads'
+  | 'adductors'
+  | 'upper-back'
+  | 'lats'
+  | 'triceps'
+  | 'lower-back'
+  | 'glutes'
+  | 'hamstrings'
+  | 'calves';
+
 export type Exercise = {
   slug: string;
   name: string;
@@ -34,6 +52,7 @@ export type Exercise = {
   tips: string[];
   thingsToAvoid: string[];
   alternates: Alternate[];
+  regions: BodyRegion[];
   videoFront?: string;
   videoSide?: string;
 };
@@ -97,6 +116,7 @@ const gobletSquat: Exercise = {
       note: 'Small wedge or plates under the heels. Useful if ankle dorsiflexion is the limiter on depth.',
     },
   ],
+  regions: ['quads', 'glutes', 'adductors', 'abs'],
   videoFront: '/videos/goblet-squat-front.mp4',
   videoSide: '/videos/goblet-squat-side.mp4',
 };
@@ -133,6 +153,7 @@ const bulgarianSplitSquat: Exercise = {
       note: 'Hold a backpack against the chest once 2x10 unloaded feels easy. Scales for years.',
     },
   ],
+  regions: ['quads', 'glutes', 'hamstrings', 'abs'],
   videoFront: '/videos/bulgarian-split-squat-front.mp4',
   videoSide: '/videos/bulgarian-split-squat-side.mp4',
 };
@@ -171,6 +192,7 @@ const romanianDeadlift: Exercise = {
       note: 'When dumbbells stop being heavy enough to leave reps in reserve at 2x10.',
     },
   ],
+  regions: ['hamstrings', 'glutes', 'lower-back', 'forearms'],
   videoFront: '/videos/romanian-deadlift-front.mp4',
   videoSide: '/videos/romanian-deadlift-side.mp4',
 };
@@ -207,6 +229,7 @@ const singleLegRomanianDeadlift: Exercise = {
       note: 'Stand on a low box, reaching toward the floor with the free hand to extend hinge depth.',
     },
   ],
+  regions: ['hamstrings', 'glutes', 'lower-back', 'obliques'],
   videoFront: '/videos/single-leg-romanian-deadlift-front.mp4',
   videoSide: '/videos/single-leg-romanian-deadlift-side.mp4',
 };
@@ -245,6 +268,7 @@ const dumbbellBenchPress: Exercise = {
       note: 'Heavier loading ceiling. Use with a spotter or safety pins.',
     },
   ],
+  regions: ['chest', 'shoulders', 'triceps'],
   videoFront: '/videos/dumbbell-bench-press-front.mp4',
   videoSide: '/videos/dumbbell-bench-press-side.mp4',
 };
@@ -281,6 +305,7 @@ const pushUp: Exercise = {
       note: 'Lower toward one hand at a time. Long path toward one-arm push-ups.',
     },
   ],
+  regions: ['chest', 'shoulders', 'triceps', 'abs'],
   videoFront: '/videos/push-up-front.mp4',
   videoSide: '/videos/push-up-side.mp4',
 };
@@ -317,6 +342,7 @@ const pullUp: Exercise = {
       note: 'Unilateral horizontal pull. Easy to load progressively and isolates one side at a time.',
     },
   ],
+  regions: ['lats', 'biceps', 'upper-back', 'forearms'],
   videoFront: '/videos/pull-up-front.mp4',
   videoSide: '/videos/pull-up-side.mp4',
 };
@@ -353,6 +379,7 @@ const invertedRow: Exercise = {
       note: 'When 2x10 feels easy, work toward one-arm rows holding the table edge.',
     },
   ],
+  regions: ['upper-back', 'lats', 'biceps', 'forearms'],
   videoFront: '/videos/inverted-row-front.mp4',
   videoSide: '/videos/inverted-row-side.mp4',
 };
@@ -391,6 +418,7 @@ const dumbbellShoulderPress: Exercise = {
       note: 'Bodyweight vertical push. Scales toward eventual handstand push-ups.',
     },
   ],
+  regions: ['shoulders', 'triceps', 'upper-back', 'abs'],
   videoFront: '/videos/dumbbell-shoulder-press-front.mp4',
   videoSide: '/videos/dumbbell-shoulder-press-side.mp4',
 };
@@ -427,6 +455,7 @@ const pikePushUp: Exercise = {
       note: 'Three-second lowers from a wall handstand. Path toward full handstand push-ups.',
     },
   ],
+  regions: ['shoulders', 'triceps', 'upper-back'],
   videoFront: '/videos/pike-push-up-front.mp4',
   videoSide: '/videos/pike-push-up-side.mp4',
 };
@@ -464,6 +493,7 @@ const deepSquatHold: Exercise = {
       note: 'Same bottom position, loaded. Builds capacity to actually rest there.',
     },
   ],
+  regions: ['adductors', 'hip-flexors', 'lower-back'],
 };
 
 const cossackSquat: Exercise = {
@@ -498,6 +528,7 @@ const cossackSquat: Exercise = {
       note: 'Full single-leg squat using a strap or pole for support. Long-term goal version.',
     },
   ],
+  regions: ['adductors', 'glutes', 'quads', 'hamstrings'],
 };
 
 const pancakeStretch: Exercise = {
@@ -532,6 +563,7 @@ const pancakeStretch: Exercise = {
       note: 'Loaded segmental flexion. Useful once the pancake hold feels easy and you want progressive stretch.',
     },
   ],
+  regions: ['hamstrings', 'lower-back', 'adductors'],
 };
 
 const deadHang: Exercise = {
@@ -566,6 +598,7 @@ const deadHang: Exercise = {
       note: 'Loaded overhead opening if no bar is available. Light barbell pressed and held in lockout.',
     },
   ],
+  regions: ['lats', 'shoulders', 'forearms'],
   videoFront: '/videos/dead-hang-front.mp4',
   videoSide: '/videos/dead-hang-side.mp4',
 };
@@ -602,6 +635,7 @@ const supineFloorReach: Exercise = {
       note: 'A doorway pull-up bar restores the grip-training benefit this move lacks.',
     },
   ],
+  regions: ['lats', 'shoulders', 'upper-back'],
 };
 
 const wallHandstand: Exercise = {
@@ -636,6 +670,7 @@ const wallHandstand: Exercise = {
       note: 'Easier entry than chest-to-wall. Work toward chest-to-wall over weeks.',
     },
   ],
+  regions: ['shoulders', 'abs', 'upper-back', 'lower-back'],
 };
 
 // ---------- Pattern slots ----------
@@ -727,3 +762,41 @@ export const allExercises: Exercise[] = uniqueByRef([
 export const exerciseBySlug: Record<string, Exercise> = Object.fromEntries(
   allExercises.map((exercise) => [exercise.slug, exercise]),
 );
+
+// One short paragraph per pattern explaining why it earns a slot in the
+// template. Surfaced on the exercise show page so a future swap stays
+// principled — pick a new exercise that fills the same pattern, not just
+// one that "looks similar".
+export const patternRationales: Record<Pattern, string> = {
+  squat:
+    'Loaded knee bend under hip flexion. The same pattern that gets you off the floor, out of a chair, and onto a toilet. Lose this and daily life shrinks first. It also loads the biggest muscles in the leg — quads, glutes, adductors — under high tension, which is half of what strength training is for.',
+  hinge:
+    'Bending forward to pick something heavy up without trashing the lower back. The posterior chain — hamstrings, glutes, and spinal erectors — is the engine for sprinting, jumping, and any honest lift off the ground. Most lower-back injuries trace to a hinge pattern never trained or long lost, not to deadlifts being inherently dangerous.',
+  'horizontal push':
+    'Pressing weight away from the chest. The simplest test of upper-body pressing strength, and one of the few patterns that loads the chest and triceps under serious tension. Underdone, it shows up as round-shouldered posture and weak everyday pushing — getting up off the floor, shoving a heavy door, catching yourself in a fall.',
+  'vertical push':
+    'Pressing overhead. The position most adults lose strength in first. If you can no longer press something light over your head, putting groceries on a top shelf or a kid on your shoulders quietly turns into a risk. Trains the shoulders and triceps in their full range, and keeps overhead capacity alive for hangs, handstands, and pull-ups.',
+  pull:
+    "Pulling the body up or pulling weight toward the body. Directly counters the front-loaded posture every desk job builds. Lats, mid-back, biceps. Without a vertical or horizontal pull each week, the chest and shoulders quietly round forward while the upper back atrophies — the textbook 'computer body'.",
+  'deep squat position':
+    'End-range hip flexion plus ankle dorsiflexion plus a long spine. Most adults lose the ability to comfortably rest at the bottom of a squat by their 30s. Recovering it restores everything from picking things up off the floor without folding the lower back to actually using the bottom of a squat as a position, not just a turnaround point.',
+  'end-range overhead':
+    "Full shoulder flexion — arms straight up next to the ears, ribs down. The position most adults lose first and notice last. Maintained, it keeps the shoulders healthy for overhead pressing, handstands, hanging, and the everyday act of reaching. Lost, it's the first piece of the cascade that ends in 'I can't lift my arm over my head anymore'.",
+  'hip hinge length':
+    'Hamstring and posterior chain length through the hinge. When the hamstrings are short, the spine quietly takes over and flexes to make up the range — exactly what wrecks lower backs under load. Restoring length here protects deadlifts, lets you actually hinge, and reopens a chunk of range most adults forget they used to have.',
+  'spinal segmentation':
+    'The ability to flex, extend, and stack the spine through its full range under control. The opposite of moving the spine as one rigid block. Underdone, the spine becomes either too stiff (everything ends up hinging at the lower back) or too sloppy (the hinge collapses under load). Either failure mode hurts.',
+  'single-leg stability':
+    'Standing on one leg under control. Half of every step you take, all of running, and the first thing that quietly disappears as balance erodes with age. Trains the small stabilisers around the hip and ankle that bilateral work hides — the lifts that ruthlessly expose which side is weaker, before a fall does.',
+};
+
+// Other exercises in the template that fill the same pattern as `slug`.
+// Used on the show page to make swapping principled: drop one variant,
+// pick another that fills the same slot.
+export function swapCandidatesFor(slug: string): Exercise[] {
+  const exercise = exerciseBySlug[slug];
+  if (!exercise) return [];
+  return allExercises.filter(
+    (e) => e.pattern === exercise.pattern && e.slug !== slug,
+  );
+}
