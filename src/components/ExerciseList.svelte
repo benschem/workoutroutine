@@ -2,7 +2,6 @@
   import { tick } from 'svelte';
   import type { QueueEntry } from '@/lib/queue';
   import { exerciseBySlug, type Block } from '@/data/session';
-  import { link } from '@/lib/link';
 
   type Props = {
     queue: QueueEntry[];
@@ -11,6 +10,7 @@
     onReorder?: (fromIndex: number, toIndex: number) => void;
     onToggleInactive?: (slug: string) => void;
     onShuffleBlock?: (block: Block) => void;
+    onPeek?: (slug: string) => void;
   };
 
   let {
@@ -20,6 +20,7 @@
     onReorder,
     onToggleInactive,
     onShuffleBlock,
+    onPeek,
   }: Props = $props();
 
   const LONG_PRESS_MS = 350;
@@ -277,9 +278,10 @@
         </button>
       </div>
     {:else}
-      <a
+      <button
         class="row readonly-row"
-        href={link(`exercise/${entry.slug}`)}
+        type="button"
+        onclick={() => onPeek?.(entry.slug)}
         use:registerRow={entry.slug}
       >
         <div class="row-text">
@@ -298,7 +300,7 @@
             />
           </svg>
         </span>
-      </a>
+      </button>
     {/if}
   {/each}
 
@@ -375,6 +377,20 @@
     border-bottom: none;
   }
 
+  .readonly-row {
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    width: 100%;
+    cursor: pointer;
+  }
+  .readonly-row:last-child {
+    border-bottom: none;
+  }
   .readonly-row:active .row-name {
     font-weight: 800;
   }
