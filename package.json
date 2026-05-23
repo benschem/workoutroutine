@@ -12,7 +12,9 @@
     "format": "prettier --write .",
     "lint": "prettier --check . && astro check",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "dev:worker": "pnpm --dir worker dev",
+    "deploy:worker": "pnpm --dir worker deploy"
   },
   "dependencies": {
     "@astrojs/svelte": "^7.0.0",

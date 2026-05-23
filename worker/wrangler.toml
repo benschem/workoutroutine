@@ -1,0 +1,20 @@
+name = "gym-api"
+main = "src/index.ts"
+compatibility_date = "2026-05-23"
+
+[observability]
+enabled = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "gym"
+database_id = "REPLACE_AFTER_wrangler_d1_create_gym"
+migrations_dir = "migrations"
+
+[vars]
+# Set CORS_ORIGIN to the literal Pages URL once you know it (phase 5).
+CORS_ORIGIN = "https://placeholder.pages.dev"
+
+# Secrets — set via wrangler, NOT in this file:
+#   wrangler secret put AUTH_USER
+#   wrangler secret put AUTH_PASS

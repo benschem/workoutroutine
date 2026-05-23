@@ -542,3 +542,184 @@ All open questions resolved. Decisions captured here for traceability; body sect
 - **`compatibility_date`** — Pin to `2026-05-23` (today). Reflected in §3 `wrangler.toml`.
 - **Outcome retention cap** — Server stays unbounded. Client trims to 10/slug for display (`storage.ts:10`); server retains full history. Storage cost is negligible (≈KB over decades) and keeps long-term trend analysis open.
 - **Future cross-device sync** — Out of scope. `src/lib/sync.ts` gets a top-of-file comment (shown in §4) flagging the inversion required if a second device ever joins. No code change needed beyond that comment.
+
+---
+
+## 9. Execution phases
+
+This plan is too large for one session. Six phases below, each shaped to be a single commit on a feature branch, each ending at a verifiable state. Each phase lists what it draws from in earlier sections so you don't need to re-read the whole doc.
+
+**Nothing is currently deployed.** The README describes a Caddy/droplet setup that was planned but never executed. There's no production to preserve, no cutover, no rollback constraint — phases can run linearly and the first real deploy is phase 4.
+
+### Phase 1 — Worker scaffold + D1 schema
+
+**Goal**: An empty Hono app running locally against a local D1, returning `200 {}` from `GET /api/state`. No real handlers yet.
+
+**Scope** (from earlier sections):
+- §6 repo layout: create `worker/` as sibling to Astro.
+- §1: write `worker/migrations/0001_init.sql`.
+- §3 `wrangler.toml`: skeleton with `compatibility_date = "2026-05-23"`, D1 binding placeholder.
+
+**Deliverables**:
+- `worker/package.json`, `worker/tsconfig.json`, `worker/wrangler.toml`, `worker/src/index.ts` (placeholder), `worker/migrations/0001_init.sql`.
+- Root `package.json` gains `dev:worker` / `deploy:worker` convenience scripts.
+
+**Local setup steps**:
+```
+cd worker && pnpm i
+wrangler d1 create gym                   # paste ID into wrangler.toml
+wrangler d1 migrations apply gym --local
+pnpm dev                                 # wrangler dev on :8787
+```
+
+**Verify**:
+- `curl http://localhost:8787/api/state` → `200 {}`.
+- `wrangler d1 execute gym --local --command "SELECT name FROM sqlite_master WHERE type='table'"` lists all five tables.
+
+**Out of scope**: no auth, no real handlers, no client wiring, no remote deploy.
+
+**Commit**: `feat(backend): scaffold worker and D1 schema`
+
+---
+
+### Phase 2 — Endpoints, validation, auth, CORS
+
+**Goal**: All six API endpoints implemented and exercised against local D1. Basic auth and CORS middleware in place.
+
+**Scope**:
+- §2: all six endpoint handlers (`GET /api/state`, `POST /api/sessions`, `DELETE /api/sessions/:at`, `POST /api/outcomes`, `PUT /api/working-weight/:slug/:location`, `PUT /api/meta`).
+- §1 schema reshaping for `GET /api/state` response.
+- §3: CORS + basic-auth middleware (without `credentials: true`), env type.
+
+**Deliverables**:
+- `worker/src/schemas.ts` (Zod request schemas).
+- `worker/src/index.ts` with all handlers.
+- `worker/.dev.vars` with local `AUTH_USER=dev`, `AUTH_PASS=dev`.
+
+**Verify** (against `pnpm dev`):
+- `curl -u dev:dev http://localhost:8787/api/state` returns the empty shape from §2.
+- `curl -u dev:dev -X POST -H "Content-Type: application/json" -d '{...}' http://localhost:8787/api/sessions` inserts; second call with same `at` is idempotent.
+- `curl -u dev:dev -X DELETE http://localhost:8787/api/sessions/<at>` returns 204; repeat returns 204.
+- `curl -u wrong:wrong http://localhost:8787/api/state` returns 401.
+- Optional: write a `worker/src/index.test.ts` with vitest + miniflare hitting the handlers directly.
+
+**Out of scope**: client integration, remote deploy, Pages.
+
+**Commit**: `feat(backend): implement API endpoints with auth and CORS`
+
+---
+
+### Phase 3 — Remote backend deploy
+
+**Goal**: Backend live at `https://gym-api.<account>.workers.dev` with real secrets. No frontend changes yet.
+
+**Scope**:
+- §6 deploy commands.
+- §3 `wrangler.toml` `CORS_ORIGIN` left as a placeholder for now (e.g. `https://placeholder.pages.dev`); set to the real Pages URL in phase 4 once the Pages project exists.
+
+**Steps**:
+```
+wrangler d1 create gym                                # remote
+wrangler d1 migrations apply gym --remote
+wrangler secret put AUTH_USER
+wrangler secret put AUTH_PASS
+wrangler deploy
+```
+
+**Verify**:
+- `curl -u $USER:$PASS https://gym-api.<account>.workers.dev/api/state` returns the empty payload.
+- Wrangler dashboard shows the deployment, D1 binding, observability on.
+- Cloudflare D1 dashboard shows the `gym` database with five tables.
+
+**Out of scope**: client wiring, Pages.
+
+**Commit**: `chore(backend): wire wrangler.toml with deployed D1 id` (small — mostly the resolved `database_id`).
+
+---
+
+### Phase 4 — Client sync layer
+
+**Goal**: Local dev frontend writes to the deployed worker (or local wrangler) via the pending-op queue. Existing Caddy-served PWA in production is unaffected.
+
+**Scope**:
+- §4 client integration table (wire every `storage.ts` writer to a `sync.push*` call).
+- §5 entire reconciliation design (queue, flush, idempotency).
+- The flush-before-bootstrap ordering from §4.
+- The `src/lib/sync.ts` top-of-file comment from §4.
+
+**Deliverables**:
+- `src/lib/sync.ts` with `PendingOp` union, `enqueue`, `flush`, online listener, bootstrap helper.
+- Edits to `src/lib/storage.ts` adding fire-and-forget `sync.push*` calls after each write.
+- `src/lib/sync.test.ts` covering: queue idempotency on retry, flush halts on first failure, bootstrap-empty pulls, bootstrap-non-empty skips, flush-before-bootstrap ordering.
+- `.env` / `.env.example` additions for `PUBLIC_API_BASE`, `PUBLIC_API_USER`, `PUBLIC_API_PASS`.
+
+**Verify**:
+- Run frontend locally against deployed worker: `pnpm dev` → complete a workout → confirm rows appear via `wrangler d1 execute gym --remote --command "SELECT * FROM sessions"`.
+- Toggle airplane mode mid-workout, finish session offline, re-enable network → confirm queue drains and rows land.
+- Delete a history row → confirm `DELETE` reaches D1.
+- Existing localStorage flows remain intact (the sync calls are fire-and-forget; failures must not block UX).
+
+**Out of scope**: deploying the frontend to Pages, README rewrite.
+
+**Commit**: `feat(sync): push localStorage writes to worker backend`
+
+---
+
+### Phase 5 — Pages first deploy
+
+**Goal**: First-ever production deploy of the frontend. PWA served from `https://gym-XYZXYZ.pages.dev/g-PATHTOKEN/`. iOS PWA install works end-to-end against the deployed worker.
+
+**Scope**:
+- §6 Pages config.
+- Update §3 `CORS_ORIGIN` from its phase-3 placeholder to the real Pages URL and redeploy the worker.
+- Smoke test the install flow (§7 "iOS install" notes).
+
+**Steps**:
+1. Create Pages project on Cloudflare dashboard, pick obscure name (e.g. `gym-9f3a`).
+2. Set production env vars: `PUBLIC_API_BASE`, `PUBLIC_API_USER`, `PUBLIC_API_PASS`, `NODE_VERSION=20`, and the existing `SITE_URL` / `BASE_PATH` Astro needs.
+3. Connect git or run `wrangler pages deploy dist`.
+4. Update `worker/wrangler.toml` `CORS_ORIGIN` to the Pages URL; `wrangler deploy`.
+5. Install the PWA on iOS from the Pages URL; complete a workout end-to-end.
+
+**Verify**:
+- Path-token URL loads; bare-root path returns 404 (Astro `BASE_PATH` already handles this).
+- PWA installs without an auth prompt (path-token only).
+- First write triggers an `Authorization` header on the API call (check Network tab) and the row appears in D1.
+- A pre-existing CORS misconfiguration would show as a browser console error — none expected since `CORS_ORIGIN` now matches.
+
+**Out of scope**: README rewrite.
+
+**Commit**: usually just config — possibly no code commit if everything is dashboard-driven. If `wrangler.toml` changes, `chore(deploy): set CORS_ORIGIN to pages url`.
+
+---
+
+### Phase 6 — README rewrite
+
+**Goal**: Documentation matches reality. The aspirational Caddy/droplet section that never shipped is replaced with the deploy steps that actually work.
+
+**Scope**:
+- §7 README rewrite. Note: since the Caddy deploy never happened, the "delete" list in §7 is really "delete content that documented a path we never took" — no nostalgia required.
+
+**Deliverables**:
+- README edits per §7 delete / add / keep-with-edits lists.
+- A `Backup` section with the `wrangler d1 export` command.
+
+**Verify**:
+- A fresh reader can follow the README to set up a local dev environment and deploy to Pages + Workers from scratch.
+
+**Commit**: `docs: update README for cloudflare deploy`
+
+---
+
+### Phase summary
+
+| # | Phase | Touches | Reversible? |
+|---|---|---|---|
+| 1 | Worker scaffold + schema | `worker/` (new) | Yes — local only |
+| 2 | Endpoints + middleware | `worker/src/`, `worker/.dev.vars` | Yes — local only |
+| 3 | Backend deploy | Cloudflare account state | Yes — `wrangler delete` |
+| 4 | Client sync layer | `src/lib/sync.ts`, `src/lib/storage.ts`, `.env` | Yes — revert the commit |
+| 5 | Pages first deploy | Cloudflare Pages, `CORS_ORIGIN` | Yes — `wrangler pages project delete` |
+| 6 | README rewrite | `README.md` | Yes — docs only |
+
+Each phase is independently committable. Since nothing is currently in production, every phase is fully reversible: failures stop forward progress but don't break anything for users.
