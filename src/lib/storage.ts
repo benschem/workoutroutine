@@ -1,5 +1,6 @@
 import type { Location } from '@/data/session';
 import type { Outcome } from '@/lib/progression';
+import * as sync from '@/lib/sync';
 
 const LAST_WORKED_OUT_KEY = 'gym:lastWorkedOutAt';
 const LAST_LOCATION_KEY = 'gym:lastLocation';
@@ -55,6 +56,7 @@ export function setLastWorkedOutAt(nowMs: number = Date.now()): void {
   if (!storage) return;
   try {
     storage.setItem(LAST_WORKED_OUT_KEY, String(nowMs));
+    sync.pushMeta({ lastWorkedOutAt: nowMs });
   } catch {
     // ignore
   }
@@ -78,6 +80,7 @@ export function setLastLocation(location: Location): void {
   if (!storage) return;
   try {
     storage.setItem(LAST_LOCATION_KEY, location);
+    sync.pushMeta({ lastLocation: location });
   } catch {
     // ignore
   }
@@ -154,6 +157,7 @@ export function appendSessionRecord(record: SessionRecord): void {
       : history;
   try {
     storage.setItem(SESSION_HISTORY_KEY, JSON.stringify(trimmed));
+    sync.pushSession(record);
   } catch {
     // ignore
   }
@@ -167,6 +171,7 @@ export function deleteSessionRecord(at: number): void {
   if (filtered.length === history.length) return;
   try {
     storage.setItem(SESSION_HISTORY_KEY, JSON.stringify(filtered));
+    sync.pushDeleteSession(at);
   } catch {
     // ignore
   }
@@ -182,6 +187,7 @@ export function restoreSessionRecord(record: SessionRecord): void {
   history.splice(i, 0, record);
   try {
     storage.setItem(SESSION_HISTORY_KEY, JSON.stringify(history));
+    sync.pushSession(record);
   } catch {
     // ignore
   }
@@ -246,6 +252,7 @@ export function setWorkingWeight(
   all[slug] = entry;
   try {
     storage.setItem(WORKING_WEIGHTS_KEY, JSON.stringify(all));
+    sync.pushWorkingWeight(slug, location, kg);
   } catch {
     // ignore
   }
@@ -299,6 +306,7 @@ export function appendOutcome(
   all[slug] = trimmed;
   try {
     storage.setItem(EXERCISE_OUTCOMES_KEY, JSON.stringify(all));
+    sync.pushOutcome(slug, location, outcome, at);
   } catch {
     // ignore
   }
