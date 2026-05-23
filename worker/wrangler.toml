@@ -8,7 +8,7 @@ enabled = true
 [[d1_databases]]
 binding = "DB"
 database_name = "gym"
-database_id = "REPLACE_AFTER_wrangler_d1_create_gym"
+database_id = "059a2a45-7783-48a8-a650-14918eeaf2c1"
 migrations_dir = "migrations"
 
 [vars]
