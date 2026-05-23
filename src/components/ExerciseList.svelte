@@ -231,9 +231,12 @@
           : ''}
         role="listitem"
         use:registerRow={entry.slug}
-        onpointerdown={(e) => handlePointerDown(e, entry.slug)}
       >
-        <span class="drag-handle" aria-hidden="true">
+        <span
+          class="drag-handle"
+          aria-hidden="true"
+          onpointerdown={(e) => handlePointerDown(e, entry.slug)}
+        >
           <svg viewBox="0 0 20 20" width="20" height="20"
             ><circle cx="5" cy="4" r="1.8" fill="currentColor" /><circle
               cx="15"
@@ -396,10 +399,13 @@
   }
 
   .editable-row {
+    /* Row keeps pan-y so the page can scroll when the user touches anywhere
+       outside the drag handle. Drag is initiated only from the handle, which
+       has touch-action: none — iOS evaluates touch-action at touchstart, so
+       a drag started on the handle is never reinterpreted as a page scroll. */
     touch-action: pan-y;
     user-select: none;
     -webkit-user-select: none;
-    cursor: grab;
     transition:
       background 120ms ease,
       padding 120ms ease,
@@ -432,11 +438,9 @@
       0 0 0 1px var(--accent) inset;
     padding-left: var(--space-2);
     padding-right: var(--space-2);
-    touch-action: none;
     position: relative;
     z-index: 10;
     transition: none;
-    cursor: grabbing;
   }
   /* Inactive: kept in the list so the user can see what they dropped and
      get it back with one tap. Text dims, name strikes through, × rotates
@@ -469,10 +473,17 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 28px;
+    width: 44px;
     height: 44px;
     flex: 0 0 auto;
-    margin-left: -4px;
+    margin-left: -8px;
+    cursor: grab;
+    /* The only drag-initiating surface. touch-action: none keeps iOS from
+       interpreting the gesture as a page scroll mid-drag. */
+    touch-action: none;
+  }
+  .drag-handle:active {
+    cursor: grabbing;
   }
 
   .row-text {
