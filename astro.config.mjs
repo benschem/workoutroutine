@@ -26,6 +26,11 @@ export default defineConfig({
   output: 'static',
   site: SITE_URL || 'http://localhost:4321',
   base: BASE,
+  // Nest the build under BASE so a plain static host (Cloudflare Pages)
+  // serves it at the path-token URL with no rewrites. `wrangler pages deploy
+  // dist` still takes `dist/`; bare-root requests 404 because nothing lives
+  // at `dist/index.html` anymore.
+  outDir: './dist' + BASE,
   integrations: [
     svelte(),
     AstroPWA({

@@ -14,7 +14,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "dev:worker": "pnpm --dir worker dev",
-    "deploy:worker": "pnpm --dir worker deploy"
+    "deploy:worker": "pnpm --dir worker deploy",
+    "deploy:pages": "./worker/node_modules/.bin/wrangler pages deploy"
   },
   "dependencies": {
     "@astrojs/svelte": "^7.0.0",

@@ -12,8 +12,10 @@ database_id = "059a2a45-7783-48a8-a650-14918eeaf2c1"
 migrations_dir = "migrations"
 
 [vars]
-# Set CORS_ORIGIN to the literal Pages URL once you know it (phase 5).
-CORS_ORIGIN = "https://placeholder.pages.dev"
+# Must match the Pages production URL exactly. Preview deployments live on
+# `<hash>.bensworkoutroutine.pages.dev` and are not whitelisted by design —
+# the PWA only runs from the production alias.
+CORS_ORIGIN = "https://bensworkoutroutine.pages.dev"
 
 # Secrets — set via wrangler, NOT in this file:
 #   wrangler secret put AUTH_USER
