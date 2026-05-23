@@ -154,7 +154,7 @@
     ontouchend={onTouchEnd}
     ontouchcancel={onTouchEnd}
   >
-    <div class="peek-topbar">
+    <div class="peek-top">
       <div class="peek-handle" aria-hidden="true"></div>
       <button
         class="peek-close-btn"
@@ -309,6 +309,7 @@
     width: 100%;
     max-width: var(--app-max);
     max-height: 90svh;
+    overflow-x: hidden;
     overflow-y: auto;
     background: var(--bg);
     border-top: 1px solid var(--border-strong);
@@ -326,22 +327,31 @@
     transition: none;
   }
 
-  .peek-topbar {
+  /* Sticky top row: drag handle centered, close chip on the right. Backdrop
+     blur + semi-transparent fill so scrolling text is visible (dimmed and
+     blurred) behind it rather than being clipped by a solid bar. */
+  .peek-top {
     position: sticky;
     top: 0;
-    z-index: 1;
-    margin: 0 calc(-1 * var(--app-pad-x));
-    padding: 0 var(--app-pad-x);
-    background: var(--bg);
+    z-index: 2;
     flex: 0 0 auto;
+    margin: 0 calc(-1 * var(--app-pad-x));
+    padding: 6px var(--app-pad-x);
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    background: rgba(10, 10, 12, 0.55);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
   }
 
   .peek-handle {
+    grid-column: 2;
     width: 40px;
     height: 4px;
     background: var(--border-strong);
     border-radius: 2px;
-    margin: 4px auto var(--space-1);
+    justify-self: center;
   }
 
   .peek-header {
@@ -485,36 +495,31 @@
   }
 
   .peek-close-btn {
-    position: absolute;
-    top: 0;
-    right: var(--space-2);
-    width: 36px;
-    height: 36px;
+    grid-column: 3;
+    justify-self: end;
+    width: 32px;
+    height: 32px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: transparent;
-    border: none;
-    border-radius: var(--radius-md);
-    color: var(--fg-dim, var(--fg));
-    opacity: 0.7;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 50%;
+    color: var(--fg);
     cursor: pointer;
-    transition:
-      opacity 120ms ease,
-      background 120ms ease;
+    transition: background 120ms ease;
   }
   .peek-close-btn:hover,
   .peek-close-btn:focus-visible {
-    opacity: 1;
-    background: var(--surface);
+    background: rgba(255, 255, 255, 0.12);
   }
   .peek-close-btn:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
   .peek-close-btn svg {
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
   }
 
   @keyframes fade-in {
