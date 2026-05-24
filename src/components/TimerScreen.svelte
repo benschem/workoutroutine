@@ -559,6 +559,15 @@
     void releaseWakeLock();
   }
 
+  // iOS Safari silently rejects navigator.wakeLock.request() when there's no
+  // recent user activation — and the activation from the previous page's
+  // "Let's go" tap doesn't survive the page navigation that brought us here.
+  // Retrying on every pointerdown picks the lock up on the user's next tap;
+  // acquireWakeLock is idempotent so this is cheap.
+  function handleUserGesture() {
+    void acquireWakeLock();
+  }
+
   function attachListeners() {
     if (listenersAttached) return;
     listenersAttached = true;
@@ -566,6 +575,7 @@
     window.addEventListener('pagehide', handlePageHide);
     window.addEventListener('pageshow', handlePageShow);
     window.addEventListener('beforeunload', handleBeforeUnload);
+    window.addEventListener('pointerdown', handleUserGesture);
   }
 
   function detachListeners() {
@@ -578,6 +588,7 @@
       window.removeEventListener('pagehide', handlePageHide);
       window.removeEventListener('pageshow', handlePageShow);
       window.removeEventListener('beforeunload', handleBeforeUnload);
+      window.removeEventListener('pointerdown', handleUserGesture);
     }
   }
 

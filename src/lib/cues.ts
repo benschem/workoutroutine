@@ -177,12 +177,14 @@ export async function acquireWakeLock(): Promise<void> {
     const sentinel = await api.request('screen');
     sentinel.addEventListener('release', () => {
       // Browser releases on hide; we clear our reference but stay "wanted"
-      // so visibility-visible reacquires.
+      // so visibility-visible (and the next user gesture) reacquires.
       wakeLock = null;
     });
     wakeLock = sentinel;
   } catch {
-    // Permission denied, low-battery mode, etc. — silently degrade.
+    // Common reasons: page not visible, no recent user gesture (iOS),
+    // Low Power Mode, permission denied. TimerScreen retries on every
+    // pointerdown, so silent failure is recoverable.
   }
 }
 
